@@ -19,9 +19,15 @@ Double-click `index.html`. No server, no installation, no internet needed.
   an overlay showing how every map transforms the picture, a step-by-step mode with an editable start point and a jump log, and presets (fern, dragon, tree, Koch, carpet, ...).
 - **View as IFS** button in the Polygon lab converts a polygon game into its table of maps.
 
+## Documentation
+
+See [`docs/`](docs/README.md): [user guide](docs/user-guide.md), [architecture](docs/architecture.md),
+[development guide](docs/development.md) and [extending the project](docs/extending.md).
+
 ## Layout
 
 ```
+docs/             user guide and technical documentation
 index.html        page + tutorial text
 css/style.css
 js/engine.js      chaos game + IFS engine (also runs inside the Web Worker)
