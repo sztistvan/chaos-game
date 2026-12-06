@@ -8,23 +8,27 @@ live diagrams, plus a visualizer where every parameter can be changed from the U
 Double-click `index.html`. No server, no installation, no internet needed.
 (Tested in Chrome / Edge; Firefox works too.)
 
-## Features (v0.1 - polygon chaos game)
+## Features
 
 - **Tutorial** tab: the rule, order from randomness, the effect of the jump ratio,
   self-similarity and dimension, polygons with extra points, restriction rules.
 - **Polygon** tab: number of vertices, jump ratio, rotation, midpoints / centre,
   restriction rules, colour modes, colour maps, zoom and pan, step-by-step mode, PNG export.
 - **Presets**: built-in dictionary of famous examples; save your own, export / import as JSON.
-- **IFS** tab: planned (Barnsley fern, dragon curve, ...).
+- **IFS lab**: a table of affine maps (a-f) with probabilities, automatic probabilities, contraction warnings,
+  an overlay showing how every map transforms the picture, and presets (fern, dragon, tree, Koch, carpet, ...).
+- **View as IFS** button in the Polygon lab converts a polygon game into its table of maps.
 
 ## Layout
 
 ```
 index.html        page + tutorial text
 css/style.css
-js/engine.js      chaos game engine (also runs inside the Web Worker)
+js/engine.js      chaos game + IFS engine (also runs inside the Web Worker)
+js/viewer.js      canvas with progressive rendering, zoom, pan (IFS lab)
+js/ifslab.js      IFS lab UI
 js/render.js      density buffer -> colours
-js/presets.js     the preset dictionary
+js/presets.js     the preset dictionaries (polygon and IFS)
 js/diagrams.js    live diagrams for the tutorial
 js/main.js        UI wiring
 ```

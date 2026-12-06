@@ -13,7 +13,7 @@
   <nav>
     <button data-tab="tutorial" class="active">Tutorial</button>
     <button data-tab="polygon">Polygon lab</button>
-    <button data-tab="ifs" disabled title="Coming soon">IFS lab (soon)</button>
+    <button data-tab="ifs">IFS lab</button>
   </nav>
 </header>
 
@@ -113,11 +113,52 @@
     <li>Zoom into any fractal with the mouse wheel. Does it look the same? That is self-similarity.</li>
   </ol>
 
-  <h2><span class="num">8</span>What comes next</h2>
-  <p>In the planned <b>IFS lab</b>, each target becomes a general transformation: it can shrink, rotate,
-  shear and shift the picture, each with its own probability. The Sierpinski triangle is then three
-  transformations, and more complicated sets of them give the Barnsley fern and the dragon curve.</p>
-  <div class="try"><button class="small primary" data-tab-go="polygon">Go to the Polygon lab &rarr;</button></div>
+  <h2><span class="num">8</span>From polygons to IFS</h2>
+  <p>Look at one jump again: <span class="math">P &rarr; (1 &minus; r)&middot;P + r&middot;V</span>. This is a
+  <b>function</b> that takes a point and returns a new point. For a triangle there are three such functions, one
+  per corner, and the chaos game simply applies a randomly chosen one again and again. A set of functions
+  applied like this is an <b>Iterated Function System</b> (IFS), and the picture it draws is its
+  <b>attractor</b>.</p>
+  <p>The polygon game only allows one kind of function: shrink towards a corner. An IFS allows any
+  <b>affine map</b>:</p>
+  <div class="formula">x&prime; = a&middot;x + b&middot;y + e<br>y&prime; = c&middot;x + d&middot;y + f
+    <small>a, b, c, d: stretch, rotate and shear &nbsp;|&nbsp; e, f: shift</small></div>
+  <figure>
+    <div data-diagram="affine"></div>
+    <figcaption>A map takes the unit square (grey) to a rotated, shrunk and shifted parallelogram (blue). The corner marked O goes to (e, f).</figcaption>
+  </figure>
+  <p>Two details decide whether this works:</p>
+  <ul>
+    <li><b>Contraction.</b> Every map must shrink distances (its largest stretch factor must be below 1).
+      Then the repeated maps always settle on one unique attractor, whatever the starting point.
+      The lab warns you about maps that are not contractive.</li>
+    <li><b>Probabilities.</b> The shape does not depend on the probabilities, but the <i>filling</i> does:
+      a map that covers a large area should be chosen more often than one covering a small area. A good rule is
+      <span class="math">p &prop; |a&middot;d &minus; b&middot;c|</span> (the area scaling of the map); the lab has an
+      "automatic" switch for this.</li>
+  </ul>
+  <p>The Sierpinski triangle is three maps with <span class="math">a = d = &frac12;</span>, <span class="math">b = c = 0</span> and
+  shifts to the three corners. In the Polygon lab, the <b>View as IFS</b> button converts the current game into exactly such a table.</p>
+
+  <h2><span class="num">9</span>Famous IFS</h2>
+  <figure>
+    <div class="thumbs" data-ifs="ifs-fern,ifs-dragon,ifs-tree,ifs-koch,ifs-maple,ifs-spiral"></div>
+    <figcaption>Each picture is the attractor of 2 to 4 affine maps. The fern needs only 28 numbers.</figcaption>
+  </figure>
+
+  <h2><span class="num">10</span>Experiments with IFS</h2>
+  <ol class="experiments">
+    <li>Open the <b>Barnsley fern</b> and switch on <b>Show maps</b>. The dashed box is the whole fern; each coloured
+      parallelogram is where one map sends it. Which map makes the stem? Which makes the leaflets?</li>
+    <li>Change the shift <span class="math">f</span> of map 2 from 1.6 to 1.0. What happens to the stalk?</li>
+    <li>Set <span class="math">a</span> of any map to 1.1. Read the warning, then look at the picture.</li>
+    <li>Switch <b>automatic probabilities</b> on for the fern and compare with the original numbers. Which map loses the most?</li>
+    <li>Rotation by an angle &theta; with scale <span class="math">s</span> is <span class="math">a = d = s&middot;cos&theta;</span>,
+      <span class="math">b = &minus;s&middot;sin&theta;</span>, <span class="math">c = s&middot;sin&theta;</span>. Take the Sierpinski triangle and rotate one of its maps by 20&deg;.</li>
+    <li>Build your own: start from the dragon, add a third map, and save the result as your own preset.</li>
+  </ol>
+  <div class="try"><button class="small primary" data-open-ifs="ifs-fern">Open the fern &rarr;</button>
+    <button class="small" data-tab-go="polygon">Polygon lab</button></div>
 </section>
 
 <!-- ======================= POLYGON LAB ======================= -->
@@ -178,6 +219,7 @@
       <input type="range" id="bright" min="0.5" max="3" step="0.05" value="1.2"></div>
 
     <div id="facts"></div>
+    <div class="btns"><button class="small primary" id="btnToIfs" title="Write this game as a table of affine maps and open it in the IFS lab">View as IFS &rarr;</button></div>
   </aside>
 
   <div class="stage">
@@ -205,16 +247,72 @@
   </div>
 </section>
 
-<!-- ======================= IFS (placeholder) ======================= -->
+<!-- ======================= IFS LAB ======================= -->
 <section id="view-ifs" hidden>
-  <div class="coming"><h2>IFS lab - coming soon</h2>
-  <p>General affine maps with probabilities: the Barnsley fern, the dragon curve and more.</p></div>
+  <aside class="panel wide">
+    <h3>Preset</h3>
+    <div class="row"><select id="ipreset" title="Choose a ready-made example"></select></div>
+    <div id="ipresetDesc"></div>
+    <div class="btns">
+      <button class="small" id="iSave" title="Save the current maps as your own preset">Save as...</button>
+      <button class="small" id="iDelete" title="Delete this preset of yours">Delete</button>
+      <button class="small" id="iExport" title="Download your presets as a JSON file">Export</button>
+      <button class="small" id="iImport" title="Load presets from a JSON file">Import</button>
+      <input type="file" id="iFile" accept=".json,application/json" hidden>
+    </div>
+
+    <h3>Affine maps</h3>
+    <div class="hint">Every step one map is chosen with probability p and applied:<br>
+      x&prime; = a&middot;x + b&middot;y + e &nbsp;&nbsp; y&prime; = c&middot;x + d&middot;y + f</div>
+    <table class="maps">
+      <thead><tr><th>#</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th title="probability">p</th><th></th></tr></thead>
+      <tbody id="mapBody"></tbody>
+    </table>
+    <div class="btns">
+      <button class="small" id="addMap">+ Add map</button>
+      <label class="inl" title="Probability proportional to the area scaling |a*d - b*c| of each map"><input type="checkbox" id="iauto"> automatic probabilities</label>
+    </div>
+    <div class="warn" id="iWarn" hidden></div>
+    <div id="ifacts"></div>
+
+    <h3>Display</h3>
+    <div class="row"><label for="ipoints" title="How many jumps to compute">Points</label>
+      <select id="ipoints">
+        <option value="1000000">1 million</option>
+        <option value="5000000" selected>5 million</option>
+        <option value="20000000">20 million</option>
+      </select></div>
+    <div class="row"><label for="icolor" title="What the colour means">Colour by</label>
+      <select id="icolor">
+        <option value="density">density</option>
+        <option value="last" selected>last map used</option>
+        <option value="two">map used two steps back</option>
+      </select></div>
+    <div class="row"><label for="icmap">Colour map</label><select id="icmap"></select></div>
+    <div class="row"><label for="igamma" title="Below 1 brightens faint areas">Gamma</label>
+      <input type="range" id="igamma" min="0.3" max="2" step="0.05" value="1"></div>
+    <div class="row"><label for="ibright">Brightness</label>
+      <input type="range" id="ibright" min="0.5" max="3" step="0.05" value="1.2"></div>
+  </aside>
+
+  <div class="stage">
+    <div class="toolbar">
+      <label class="inl" title="Draw the bounding box of the picture and its image under every map"><input type="checkbox" id="ishow" checked> Show maps</label>
+      <span class="spacer"></span>
+      <button class="small" id="iReset" title="Reset zoom and position">Reset view</button>
+      <button class="small" id="iPng" title="Download the picture as PNG">Save PNG</button>
+    </div>
+    <canvas id="icanvas" width="800" height="800"></canvas>
+    <div id="istatus"></div>
+  </div>
 </section>
 
 <script src="js/engine.js"></script>
 <script src="js/render.js"></script>
 <script src="js/presets.js"></script>
+<script src="js/viewer.js"></script>
 <script src="js/diagrams.js"></script>
 <script src="js/main.js"></script>
+<script src="js/ifslab.js"></script>
 </body>
 </html>

@@ -208,7 +208,7 @@
   var lctx = step.layer.getContext('2d');
 
   function toPx(x, y) { return [(x - view.cx) * view.sc + W / 2, H / 2 - (y - view.cy) * view.sc]; }
-  function classColor(j) { return Render.css(ui.cmap, step.tot > 1 ? j / (step.tot - 1) : 0); }
+  function classColor(j) { return Render.css(ui.cmap, step.tot > 1 ? 0.12 + 0.88 * j / (step.tot - 1) : 0.5); }
 
   function stepReset() {
     stepStop();
@@ -376,6 +376,15 @@
     rd.readAsText(file);
   });
 
+  // Write the current polygon game as a table of affine maps and open it in the IFS lab.
+  $('#btnToIfs').addEventListener('click', function () {
+    if (params.forbid.length) { alert('An IFS cannot express restriction rules (they depend on the previous choice). Untick the rules first.'); return; }
+    var t = Chaos.buildTargets(params), maps = [];
+    for (var i = 0; i < t.total; i++) maps.push([1 - params.r, 0, 0, 1 - params.r, params.r * t.xs[i], params.r * t.ys[i], 1 / t.total]);
+    window.IfsLab.load(maps, 'From the polygon game: every map shrinks by 1 - r = ' + (1 - params.r).toFixed(3) + ' towards one target.', ui.color === 'density' ? 'last' : ui.color);
+    switchTab('ifs');
+  });
+
   // ---------------------------------------------------------------- tabs
   function switchTab(name) {
     ['tutorial', 'polygon', 'ifs'].forEach(function (t) { $('#view-' + t).hidden = t !== name; });
@@ -390,6 +399,8 @@
     if (o) { var pr = findPreset(o.dataset.open); if (pr) { switchTab('polygon'); setMode('fractal'); applyPreset(pr); } }
     if (g) switchTab(g.dataset.tabGo);
   });
+
+  window.App = { switchTab: switchTab };
 
   // ---------------------------------------------------------------- start
   Diagrams.build();

@@ -36,13 +36,13 @@ var Diagrams = (function () {
     c.putImageData(img, 0, 0);
   }
 
-  function thumb(host, canvasDraw, title, sub, openId) {
+  function thumb(host, canvasDraw, title, sub, openId, openAttr) {
     var box = el('div', { 'class': 'thumb' });
     var cv = el('canvas', { width: 380, height: 380 });
     box.appendChild(cv);
     box.appendChild(el('div', { 'class': 'cap' }, title));
     if (sub) box.appendChild(el('div', { 'class': 'sub' }, sub));
-    if (openId) box.appendChild(el('button', { 'class': 'small', 'data-open': openId }, 'Open in lab'));
+    if (openId) { var btn = el('button', { 'class': 'small' }, 'Open in lab'); btn.setAttribute(openAttr || 'data-open', openId); box.appendChild(btn); }
     host.appendChild(box);
     canvasDraw(cv);
   }
@@ -140,12 +140,62 @@ var Diagrams = (function () {
     });
   }
 
+  // --- 5. an affine map applied to the unit square ----------------------------------
+  function affineDiagram(host) {
+    var a = 0.55, b = -0.3, c = 0.3, d = 0.55, e = 0.95, f = 0.35;
+    function X(x) { return 50 + x * 150; }
+    function Y(y) { return 235 - y * 150; }
+    function img(x, y) { return [a * x + b * y + e, c * x + d * y + f]; }
+    function poly(pts, style) { return '<polygon points="' + pts.map(function (q) { return X(q[0]) + ',' + Y(q[1]); }).join(' ') + '" ' + style + '/>'; }
+    var svg = '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(1.9) + '" y2="' + Y(0) + '" stroke="#3a4260"/>' +
+              '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(0) + '" y2="' + Y(1.3) + '" stroke="#3a4260"/>';
+    svg += poly([[0, 0], [1, 0], [1, 1], [0, 1]], 'fill="#6a7494" fill-opacity=".25" stroke="#8d97ad" stroke-width="1.5"');
+    var q = [img(0, 0), img(1, 0), img(1, 1), img(0, 1)];
+    svg += poly(q, 'fill="#4fb3ff" fill-opacity=".3" stroke="#4fb3ff" stroke-width="2"');
+    function arrow(x1, y1, x2, y2, col) {
+      return '<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + col + '" stroke-width="2.5"/>' +
+             '<circle cx="' + X(x2) + '" cy="' + Y(y2) + '" r="4" fill="' + col + '"/>';
+    }
+    svg += arrow(0, 0, 1, 0, '#ff6b6b') + arrow(0, 0, 0, 1, '#5ec962');
+    svg += arrow(q[0][0], q[0][1], q[1][0], q[1][1], '#ff6b6b') + arrow(q[0][0], q[0][1], q[3][0], q[3][1], '#5ec962');
+    svg += '<text x="' + (X(1) + 6) + '" y="' + (Y(0) + 14) + '" fill="#ff6b6b" font-size="12">(1, 0) &#8594; (a+e, c+f)</text>';
+    svg += '<text x="' + (X(0) + 8) + '" y="' + (Y(1) - 4) + '" fill="#5ec962" font-size="12">(0, 1) &#8594; (b+e, d+f)</text>';
+    svg += '<text x="' + (X(q[0][0]) + 6) + '" y="' + (Y(q[0][1]) + 16) + '" fill="#4fb3ff" font-size="13">(e, f)</text>';
+    svg += '<text x="' + (X(0) - 14) + '" y="' + (Y(0) + 14) + '" fill="#cfd6e8" font-size="13">O</text>';
+    host.innerHTML = '<svg viewBox="0 0 400 270" width="400" height="270">' + svg + '</svg>';
+  }
+
+  // --- IFS presets as thumbnails ------------------------------------------------------
+  function drawIfs(canvas, pr, count) {
+    var maps = pr.maps.map(function (r) { return { a: r[0], b: r[1], c: r[2], d: r[3], e: r[4], f: r[5], p: r[6] }; });
+    var probs = Chaos.ifsProbs(maps, false);
+    maps.forEach(function (m, i) { m.p = probs[i]; });
+    var ifs = { maps: maps }, bd = Chaos.ifsBounds(ifs), size = canvas.width;
+    var w = bd.maxx - bd.minx, h = bd.maxy - bd.miny;
+    var view = { cx: (bd.minx + bd.maxx) / 2, cy: (bd.miny + bd.maxy) / 2, sc: Math.min(size / (w * 1.12), size / (h * 1.12)) };
+    var s = Chaos.createIfsState(ifs, view, size, size, 1, 7);
+    Chaos.simulate(s, count);
+    var c = canvas.getContext('2d'), img = c.createImageData(size, size);
+    Render.toImage(img, s.dens, s.hue, 1, { cmap: 'viridis', gamma: 1, bright: 1.2 });
+    c.putImageData(img, 0, 0);
+  }
+
+  function ifsThumbs(host, ids) {
+    ids.split(',').forEach(function (id) {
+      var pr = IFS_PRESETS.filter(function (x) { return x.id === id; })[0];
+      if (!pr) return;
+      thumb(host, function (cv) { drawIfs(cv, pr, 600000); }, pr.name, pr.maps.length + ' maps', pr.id, 'data-open-ifs');
+    });
+  }
+
   function build() {
-    var nodes = document.querySelectorAll('[data-diagram],[data-ratios],[data-presets]');
+    var nodes = document.querySelectorAll('[data-diagram],[data-ratios],[data-presets],[data-ifs]');
     Array.prototype.forEach.call(nodes, function (n) {
       if (n.dataset.diagram === 'rule') ruleDiagram(n);
       else if (n.dataset.diagram === 'emerge') emergeDiagram(n);
       else if (n.dataset.diagram === 'selfsim') selfSimDiagram(n);
+      else if (n.dataset.diagram === 'affine') affineDiagram(n);
+      else if (n.dataset.ifs) ifsThumbs(n, n.dataset.ifs);
       else if (n.dataset.ratios) ratioDiagram(n, n.dataset.ratios);
       else if (n.dataset.presets) presetThumbs(n, n.dataset.presets);
     });

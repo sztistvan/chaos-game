@@ -99,8 +99,81 @@ function chaosEngine() {
     };
   }
 
+  // ------------------------------------------------------------------ IFS
+  // maps: [{a,b,c,d,e,f,p}] meaning  x' = a*x + b*y + e,  y' = c*x + d*y + f,  chosen with probability p.
+
+  // Normalised probabilities. auto = true: proportional to |det| (area scaling of each map),
+  // with a 1% floor so that degenerate maps (det = 0, like the fern's stem) still get used.
+  function ifsProbs(maps, auto) {
+    const k = maps.length;
+    let w = maps.map(function (m) { return auto ? Math.abs(m.a * m.d - m.b * m.c) : Math.max(0, Number(m.p) || 0); });
+    let sum = w.reduce(function (s, v) { return s + v; }, 0);
+    if (auto && sum > 0) { const fl = 0.01 * sum; w = w.map(function (v) { return Math.max(v, fl); }); }
+    sum = w.reduce(function (s, v) { return s + v; }, 0);
+    if (!(sum > 0)) return maps.map(function () { return 1 / k; });
+    return w.map(function (v) { return v / sum; });
+  }
+
+  // ifs = { maps: [...] } with probabilities already normalised (see ifsProbs).
+  function createIfsState(ifs, view, W, H, colorMode, seed) {
+    const k = ifs.maps.length, m = ifs.maps, cum = new Float64Array(k);
+    let acc = 0;
+    for (let i = 0; i < k; i++) { acc += m[i].p; cum[i] = acc; }
+    function col(key) { return Float64Array.from(m.map(function (q) { return Number(q[key]) || 0; })); }
+    return {
+      kind: 'ifs', k: k, cum: cum, A: col('a'), B: col('b'), C: col('c'), D: col('d'), E: col('e'), F: col('f'),
+      W: W, H: H, cx: view.cx, cy: view.cy, sc: view.sc,
+      dens: new Float32Array(W * H), hue: new Float32Array(W * H),
+      mode: colorMode, rng: mulberry32(seed),
+      x: 0, y: 0, prev: 0, prev2: 0, iter: 0, done: 0
+    };
+  }
+
+  function simulateIFS(s, count) {
+    const k = s.k, cum = s.cum, A = s.A, B = s.B, C = s.C, D = s.D, E = s.E, F = s.F, rng = s.rng;
+    const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
+    const hw = W / 2, hh = H / 2, denom = Math.max(1, k - 1);
+    let x = s.x, y = s.y, prev = s.prev, prev2 = s.prev2, iter = s.iter;
+    for (let n = 0; n < count; n++) {
+      const u = rng();
+      let j = 0;
+      while (j < k - 1 && u > cum[j]) j++;
+      const nx = A[j] * x + B[j] * y + E[j];
+      y = C[j] * x + D[j] * y + F[j];
+      x = nx;
+      if (!(x * x + y * y < 1e24)) { x = 0; y = 0; }      // diverged (a non-contractive map): restart
+      prev2 = prev; prev = j; iter++;
+      if (iter > 30) {
+        const px = Math.floor((x - cx) * sc + hw);
+        const py = Math.floor(hh - (y - cy) * sc);
+        if (px >= 0 && px < W && py >= 0 && py < H) {
+          const i = py * W + px;
+          dens[i] += 1;
+          if (mode === 1) hue[i] += 0.12 + 0.88 * prev / denom;
+          else if (mode === 2) hue[i] += 0.12 + 0.88 * prev2 / denom;
+        }
+      }
+    }
+    s.x = x; s.y = y; s.prev = prev; s.prev2 = prev2; s.iter = iter;
+  }
+
+  // Bounding box of the attractor, found by running the game for a while.
+  function ifsBounds(ifs) {
+    const s = createIfsState(ifs, { cx: 0, cy: 0, sc: 1 }, 1, 1, 0, 99);
+    let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+    for (let i = 0; i < 40000; i++) {
+      simulateIFS(s, 1);
+      if (i > 50) { minx = Math.min(minx, s.x); maxx = Math.max(maxx, s.x); miny = Math.min(miny, s.y); maxy = Math.max(maxy, s.y); }
+    }
+    if (!isFinite(minx) || maxx - minx > 1e6 || maxy - miny > 1e6) return { minx: -2, maxx: 2, miny: -2, maxy: 2 };
+    if (maxx - minx < 1e-6) { minx -= 1; maxx += 1; }
+    if (maxy - miny < 1e-6) { miny -= 1; maxy += 1; }
+    return { minx: minx, maxx: maxx, miny: miny, maxy: maxy };
+  }
+
   // Run "count" jumps and accumulate the visited pixels into the density buffers.
   function simulate(s, count) {
+    if (s.kind === 'ifs') return simulateIFS(s, count);
     const tx = s.tx, ty = s.ty, tot = s.tot, table = s.table, r = s.r, rng = s.rng;
     const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
     const hw = W / 2, hh = H / 2, denom = Math.max(1, tot - 1);
@@ -117,8 +190,8 @@ function chaosEngine() {
         if (px >= 0 && px < W && py >= 0 && py < H) {
           const i = py * W + px;
           dens[i] += 1;
-          if (mode === 1) hue[i] += prev / denom;
-          else if (mode === 2) hue[i] += (prev2 < tot ? prev2 : 0) / denom;
+          if (mode === 1) hue[i] += 0.12 + 0.88 * prev / denom;
+          else if (mode === 2) hue[i] += 0.12 + 0.88 * (prev2 < tot ? prev2 : 0) / denom;
         }
       }
     }
@@ -156,7 +229,8 @@ function chaosEngine() {
   }
 
   return { buildTargets: buildTargets, analyze: analyze, touchRatio: touchRatio,
-           createState: createState, simulate: simulate, generate: generate, stepper: stepper };
+           createState: createState, simulate: simulate,
+           ifsProbs: ifsProbs, createIfsState: createIfsState, ifsBounds: ifsBounds, generate: generate, stepper: stepper };
 }
 
 var Chaos = chaosEngine();
@@ -170,7 +244,8 @@ function chaosWorkerMain() {
   self.onmessage = function (e) {
     var m = e.data, my = ++gen;
     if (m.cmd === 'stop') return;
-    var s = Chaos.createState(m.params, m.view, m.W, m.H, m.mode, m.seed);
+    var s = m.kind === 'ifs' ? Chaos.createIfsState(m.ifs, m.view, m.W, m.H, m.mode, m.seed)
+                             : Chaos.createState(m.params, m.view, m.W, m.H, m.mode, m.seed);
     var batch = 150000;
     (function loop() {
       if (my !== gen) return;               // a newer job replaced this one
