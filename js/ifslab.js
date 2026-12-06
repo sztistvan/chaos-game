@@ -151,6 +151,7 @@
   $('#igamma').addEventListener('input', function () { viewer.display.gamma = +this.value; repaint(); });
   $('#ibright').addEventListener('input', function () { viewer.display.bright = +this.value; repaint(); });
   $('#ishow').addEventListener('change', function () { repaint(); });
+  $('#imarks').addEventListener('change', function () { repaint(); });
   $('#iReset').addEventListener('click', function () { viewer.resetView(); });
   $('#iPng').addEventListener('click', function () { viewer.png('ifs.png'); });
 
@@ -209,16 +210,20 @@
     if (!step.st) return;
     var ctx = viewer.ctx, W = viewer.W, H = viewer.H, o = viewer.toPx(0, 0), p, q, i;
     ctx.fillStyle = 'rgb(11,13,18)'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#1e2433'; ctx.lineWidth = 1;                       // coordinate axes
-    ctx.beginPath(); ctx.moveTo(0, o[1]); ctx.lineTo(W, o[1]); ctx.moveTo(o[0], 0); ctx.lineTo(o[0], H); ctx.stroke();
+    var marks = $('#imarks').checked;                                     // explanatory marks can be switched off
+    if (marks) {
+      ctx.strokeStyle = '#1e2433'; ctx.lineWidth = 1;                     // coordinate axes
+      ctx.beginPath(); ctx.moveTo(0, o[1]); ctx.lineTo(W, o[1]); ctx.moveTo(o[0], 0); ctx.lineTo(o[0], H); ctx.stroke();
+    }
     ctx.drawImage(step.layer, 0, 0);
     drawOverlay(ctx, viewer);
     var L = step.last;
-    if (L) {                                                              // the latest jump
+    if (L && marks) {                                                     // the latest jump
       p = viewer.toPx(L.fx, L.fy); q = viewer.toPx(L.x, L.y);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
       ctx.strokeStyle = mapColor(L.j); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 6.283); ctx.stroke();
     }
+    if (marks) {
     ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     for (i = 0; i < Math.min(12, step.pts.length / 3); i++) {              // number the first points
       q = viewer.toPx(step.pts[i * 3], step.pts[i * 3 + 1]);
@@ -227,6 +232,7 @@
     p = viewer.toPx(step.x0, step.y0);                                    // the start point
     ctx.strokeStyle = '#ffb454'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 6.283); ctx.stroke();
     ctx.fillStyle = '#ffb454'; ctx.fillText('P0 (start)', p[0] + 10, p[1] - 8);
+    }
 
     var n = step.pts.length / 3;
     setStatus(L ? 'Jump ' + n + ': map ' + (L.j + 1) + ' was chosen (probability ' + step.probs[L.j].toFixed(3) + ') and moved the point to (' + L.x.toFixed(3) + ', ' + L.y.toFixed(3) + ').'

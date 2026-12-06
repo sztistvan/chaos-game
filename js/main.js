@@ -245,6 +245,8 @@
     var t = step.stepper.targets, i, p, q;
     ctx.fillStyle = 'rgb(11,13,18)'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(step.layer, 0, 0);
+    var marks = $('#smarks').checked;       // explanatory marks can be switched off (pure picture)
+    if (marks) {
     // polygon outline
     ctx.strokeStyle = '#3a4260'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (i = 0; i < t.n; i++) { p = toPx(t.xs[i], t.ys[i]); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
@@ -266,6 +268,7 @@
       p = toPx(t.xs[i], t.ys[i]);
       ctx.fillStyle = classColor(i); ctx.beginPath(); ctx.arc(p[0], p[1], i < t.n ? 12 : 7, 0, 6.283); ctx.fill();
       if (i < t.n) { ctx.fillStyle = '#0b0d12'; ctx.fillText(String(i), p[0], p[1] + 1); }
+    }
     }
     var count = step.pts.length / 3;
     setStatus(L ? 'Jump ' + count + ': picked target ' + L.j + ' and moved ' + Math.round(params.r * 1000) / 10 + '% of the way towards it.'
@@ -289,6 +292,7 @@
   $('#stepOne').addEventListener('click', function () { stepStop(); stepOnce(1); });
   $('#stepTen').addEventListener('click', function () { stepStop(); stepOnce(10); });
   $('#stepReset').addEventListener('click', stepReset);
+  $('#smarks').addEventListener('change', function () { if (step.stepper) drawStep(); });
 
   function setMode(m) {
     mode = m;
