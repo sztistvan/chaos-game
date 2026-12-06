@@ -141,6 +141,14 @@ A map is `{a, b, c, d, e, f, p}`: `x' = a x + b y + e`, `y' = c x + d y + f`.
 - `ifsBounds(ifs)`: runs 40 000 iterations and returns the bounding box of the points (after a 50-step burn-in). Used to fit the view
   and to draw the "Show maps" overlay. Falls back to a +/-2 box when the system diverges.
 - `ifsStepper(ifs, seed, x0, y0)`: one jump at a time, for step mode.
+- `polygonToIfs(params)`: a polygon game without restriction rules is an IFS (`a = d = 1 - r`, `(e, f) = r * target`, `p = 1/m`); this lets
+  the Polygon lab use deep zoom.
+- **Deep zoom.** `createIfsState(..., bounds)` with a bounding box builds `state.zw = ifsZoomPlan(ifs, view, W, H, safeBox(ifs, bounds))`.
+  The plan enumerates words (compositions of maps) whose image of the box still meets the window, pruned with a separating-axis test
+  and capped by `MAXW = 50000`, `MAXDEPTH = 3000` and a visited budget of 3 M. `simulateIFSZoom` then runs the chaos game inside
+  each surviving word's own coordinates and maps points into the window, so every zoom level has full detail. `safeBox` is a guaranteed
+  enclosing box (sampled bounds undershoot). If limits are hit the frame carries `limited: true`; frames also carry `words`.
+  Precision ends at about x1e12 (doubles).
 
 ### 5.3 Simulation state and buffers
 
@@ -259,7 +267,7 @@ Other parts:
   resets the view and syncs all controls. User presets are persisted by `persistUser()` and exchanged through `sanitize()`d JSON.
 - **Rule checkboxes:** rebuilt by `buildRules()` whenever `n` changes; offsets that are no longer valid are dropped.
 - **Zoom and pan:** wheel handler keeps the world point under the cursor fixed; drag moves the view; both call `viewChanged()`, which
-  re-renders (fractal) or replays the dots (step mode). Zoom is clamped to 0.5x .. 20000x of the initial scale.
+  re-renders (fractal) or replays the dots (step mode). Zoom is clamped to 0.5x .. 1e12x of the initial scale.
 - **Step mode:** `Chaos.stepper` produces jumps on the main thread. Dots are drawn incrementally on an offscreen layer canvas; every
   frame redraws background, layer and overlays (`drawStep`). The array `step.pts` (x, y, class triples) allows the layer to be rebuilt
   after zoom, pan or a colour change. Playing is a `requestAnimationFrame` loop that accumulates fractional jumps by speed and stops
@@ -284,9 +292,21 @@ drag pan and PNG export. The owner configures it by assigning:
 | `onDraw(ctx, viewer)` | optional overlay called after every redraw (used for the map boxes) |
 | `onViewChange()` | optional; if set, zoom/pan/reset call it instead of re-rendering (used by step mode) |
 | `display`, `points`, `colorMode` | settings used by `render()` and `redraw()` |
+| `bounds` | attractor bounding box; when set it is sent with each job and enables deep zoom (null = plain rendering) |
+| `interact` | optional `{down(p, e) -> bool, move(p, e), up(), hover(p) -> cursor}`; `down` returning true takes the mouse from panning |
 
 Methods: `fit(bounds)` (set the home view to show a bounding box with 12 % margin), `resetView()`, `render()`, `schedule()` (debounced),
-`redraw()`, `stop()` (cancel a running job; used when step mode takes over the canvas), `toPx(x, y)`, `png(name)`.
+`redraw()`, `stop()` (cancel a running job; used when step mode takes over the canvas), `toPx(x, y)`, `toWorld(px, py)`, `png(name)`.
+`fit(bounds, keepView)` only moves the home view when `keepView` is true.
+
+### Draggable map boxes (`ifslab.js`)
+
+An affine map is fixed by the images of three corners of the reference box (the frozen attractor bounds): A' (lower-left), B'
+(lower-right) and D' (upper-left). `mapCorners` and `setFromCorners` convert both ways: `(a, c) = (B' - A') / w`, `(b, d) = (D' - A') / h`,
+`(e, f) = A' - L(A)`. Grips: red B', green D', white C' (rotate and scale about A' by complex division of both edge vectors), dot at A' or
+the body (move). `hit(p)` tests grips of all maps (last first), then bodies. While dragging, the reference box and view are frozen and
+`viewer.bounds` is null (no deep zoom); table cells are refreshed (`refreshRow`), the overlay is redrawn and a normal render is
+scheduled. On release `changed(true)` recomputes the bounds and keeps the user's view. Grips only exist in fractal mode with *Show maps* on.
 
 ### IFS lab state and flow
 
@@ -379,7 +399,7 @@ names and descriptions are truncated. Imported data is never evaluated as code.
 3. **Class colours are averaged**, so overlapping classes blend (visible with overlapping copies, e.g. r < 0.5 on a triangle).
 4. **Duplicated preset UI code:** save/delete/export/import exist twice (polygon: `main.js`, IFS: `ifslab.js`) with different formats.
 5. **Native dialogs** (`prompt`, `confirm`, `alert`) are used for naming and confirmations.
-6. **No supersampling / anti-aliasing:** pixels are nearest-neighbour hits; deep zoom needs more points.
+6. **No supersampling / anti-aliasing:** pixels are nearest-neighbour hits. Deep zoom is exact only for IFS and restriction-free polygon games, and can report `limited` for strongly overlapping systems.
 7. **`localStorage` on `file://`** is keyed per browser and per file origin; behaviour differs between browsers (hence export/import).
 8. **Accessibility:** controls have labels and tooltips, but the canvas pictures have no text alternative and there is no keyboard
    zoom/pan.

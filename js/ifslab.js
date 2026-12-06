@@ -116,11 +116,13 @@
     $('#ifacts').innerHTML = txt;
   }
 
-  function changed() {
+  // keepView: after dragging a box the picture stays where the user has put it (only "Reset view" refits).
+  function changed(keepView) {
     updateFacts(); refreshSwatches();
     viewer.colorMode = color === 'last' ? 1 : color === 'two' ? 2 : 0;
     bounds = Chaos.ifsBounds(viewer.getJob().ifs);
-    viewer.fit(bounds);
+    viewer.bounds = bounds;                  // lets the worker use deep zoom
+    viewer.fit(bounds, keepView);
     if (mode === 'step') stepReset(); else viewer.render();
   }
 
@@ -139,8 +141,122 @@
       ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(i + 1), p[0], p[1]);
     });
+    if (handlesActive()) {                                   // grips for dragging (see "dragging the boxes")
+      ifs.maps.forEach(function (m, i) {
+        var P = mapCorners(m, bounds).map(function (c) { return v.toPx(c[0], c[1]); });   // A', B', C', D'
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.stroke();
+        ctx.strokeStyle = '#5ec962'; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[3][0], P[3][1]); ctx.stroke();
+        function disc(q, fill, stroke, r) {
+          ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 6.283); ctx.fillStyle = fill; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+        }
+        disc(P[1], '#ff6b6b', '#fff', 7);                    // x direction
+        disc(P[3], '#5ec962', '#fff', 7);                    // y direction
+        disc(P[2], '#0b0d12', '#fff', 7);                    // rotate and scale
+        disc(P[0], mapColor(i), '#fff', 6);                  // origin corner: move
+      });
+    }
     ctx.restore();
   }
+
+  // ---------------------------------------------------------------- dragging the boxes
+  // An affine map is fixed by where it sends three corners of the reference box (the dashed box):
+  // A' = image of its lower-left corner, B' = image of the lower-right corner (x direction) and
+  // D' = image of the upper-left corner (y direction). So three grips edit all six numbers:
+  //   red corner (B')   changes where the x direction goes       green corner (D')  the y direction
+  //   white corner (C') rotates and scales the whole box about A' (the shape is kept)
+  //   dot at A' or inside the box: moves the box
+  // While dragging, the reference box and the view are frozen so that nothing jumps under the mouse.
+  var HANDLE_R = 12, drag = null;                           // grip radius in canvas pixels
+
+  function handlesActive() { return mode === 'fractal' && $('#ishow').checked && !!bounds; }
+
+  function mapCorners(m, ref) {                             // images of the corners A, B, C, D of ref
+    var xs = [ref.minx, ref.maxx, ref.maxx, ref.minx], ys = [ref.miny, ref.miny, ref.maxy, ref.maxy];
+    return xs.map(function (x, i) { return [m.a * x + m.b * ys[i] + m.e, m.c * x + m.d * ys[i] + m.f]; });
+  }
+  function setFromCorners(m, ref, A, B, D) {                // inverse: the map sending A, B, D of ref to A', B', D'
+    var w = ref.maxx - ref.minx, h = ref.maxy - ref.miny;
+    m.a = (B[0] - A[0]) / w; m.c = (B[1] - A[1]) / w;
+    m.b = (D[0] - A[0]) / h; m.d = (D[1] - A[1]) / h;
+    m.e = A[0] - (m.a * ref.minx + m.b * ref.miny);
+    m.f = A[1] - (m.c * ref.minx + m.d * ref.miny);
+  }
+  function pxCorners(i, ref) { return mapCorners(ifs.maps[i], ref).map(function (c) { return viewer.toPx(c[0], c[1]); }); }
+  function inQuad(p, Q) {                                   // point inside a convex quadrilateral (either orientation)
+    var side = 0;
+    for (var k = 0; k < 4; k++) {
+      var a = Q[k], b = Q[(k + 1) % 4], cr = (b[0] - a[0]) * (p.y - a[1]) - (b[1] - a[1]) * (p.x - a[0]);
+      if (cr === 0) continue;
+      var s = cr > 0 ? 1 : -1;
+      if (side === 0) side = s; else if (s !== side) return false;
+    }
+    return side !== 0;
+  }
+  function hit(p) {
+    if (!handlesActive()) return null;
+    var grips = [[2, 'rot'], [1, 'x'], [3, 'y'], [0, 'move']], i, k, Q;
+    for (i = ifs.maps.length - 1; i >= 0; i--) {
+      Q = pxCorners(i, bounds);
+      for (k = 0; k < 4; k++) {
+        var q = Q[grips[k][0]];
+        if ((p.x - q[0]) * (p.x - q[0]) + (p.y - q[1]) * (p.y - q[1]) <= HANDLE_R * HANDLE_R) return { i: i, kind: grips[k][1] };
+      }
+    }
+    for (i = ifs.maps.length - 1; i >= 0; i--) if (inQuad(p, pxCorners(i, bounds))) return { i: i, kind: 'move' };
+    return null;
+  }
+  function refreshRow(i) {                                  // write the map's numbers back into the table
+    var tr = $('#mapBody').children[i];
+    if (!tr) return;
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (k) { tr.querySelector('input[data-k="' + k + '"]').value = round(ifs.maps[i][k]); });
+  }
+
+  viewer.interact = {
+    hover: function (p) {
+      var h = hit(p);
+      return !h ? '' : h.kind === 'move' ? 'move' : h.kind === 'rot' ? 'crosshair' : 'pointer';
+    },
+    down: function (p) {
+      var h = hit(p);
+      if (!h) return false;
+      drag = { i: h.i, kind: h.kind, ref: clone(bounds), m0: clone(ifs.maps[h.i]), w0: viewer.toWorld(p.x, p.y) };
+      viewer.bounds = null;                                 // no deep-zoom plan while the maps change under it
+      currentId = null; $('#ipreset').value = ''; $('#ipresetDesc').textContent = 'Custom settings.';
+      return true;
+    },
+    move: function (p) {
+      if (!drag) return;
+      var w = viewer.toWorld(p.x, p.y), C0 = mapCorners(drag.m0, drag.ref), A = C0[0], B = C0[1], D = C0[3];
+      if (drag.kind === 'move') {
+        var dx = w[0] - drag.w0[0], dy = w[1] - drag.w0[1];
+        A = [A[0] + dx, A[1] + dy]; B = [B[0] + dx, B[1] + dy]; D = [D[0] + dx, D[1] + dy];
+      } else if (drag.kind === 'x') { B = w; }
+      else if (drag.kind === 'y') { D = w; }
+      else {                                                // rotate and scale about A' (a similarity, so the shape is kept)
+        var vx = C0[2][0] - A[0], vy = C0[2][1] - A[1], n2 = vx * vx + vy * vy;
+        if (n2 > 0) {
+          var ux = w[0] - A[0], uy = w[1] - A[1], zr = (ux * vx + uy * vy) / n2, zi = (uy * vx - ux * vy) / n2;
+          var turn = function (Q) { var qx = Q[0] - A[0], qy = Q[1] - A[1]; return [A[0] + zr * qx - zi * qy, A[1] + zi * qx + zr * qy]; };
+          B = turn(B); D = turn(D);
+        }
+      }
+      setFromCorners(ifs.maps[drag.i], drag.ref, A, B, D);
+      refreshRow(drag.i);
+      if (ifs.auto) updatePCells();
+      updateFacts();
+      viewer.redraw();                                      // instant feedback: old picture, new boxes
+      viewer.schedule();                                    // then the new picture
+    },
+    up: function () {
+      if (!drag) return;
+      drag = null;
+      changed(true);                                        // recompute bounds, keep the user's view
+    }
+  };
+
+  function updateHint() { $('#ihint').hidden = !handlesActive(); }
 
   // ---------------------------------------------------------------- controls
   $('#ipreset').addEventListener('change', function () { var pr = find(this.value); if (pr) apply(pr); });
@@ -150,7 +266,7 @@
   $('#icmap').addEventListener('change', function () { viewer.display.cmap = this.value; refreshSwatches(); repaint(); });
   $('#igamma').addEventListener('input', function () { viewer.display.gamma = +this.value; repaint(); });
   $('#ibright').addEventListener('input', function () { viewer.display.bright = +this.value; repaint(); });
-  $('#ishow').addEventListener('change', function () { repaint(); });
+  $('#ishow').addEventListener('change', function () { updateHint(); repaint(); });
   $('#imarks').addEventListener('change', function () { repaint(); });
   $('#iReset').addEventListener('click', function () { viewer.resetView(); });
   $('#iPng').addEventListener('click', function () { viewer.png('ifs.png'); });
@@ -265,6 +381,7 @@
     $('#imodeFractal').classList.toggle('active', m === 'fractal');
     $('#imodeStep').classList.toggle('active', m === 'step');
     $('#istepTools').hidden = m !== 'step'; $('#ilog').hidden = m !== 'step';
+    updateHint();
     if (m === 'step') {
       viewer.stop(); viewer.onViewChange = function () { rebuildLayer(); drawStep(); };
       stepReset();

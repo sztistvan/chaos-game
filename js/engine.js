@@ -115,18 +115,195 @@ function chaosEngine() {
   }
 
   // ifs = { maps: [...] } with probabilities already normalised (see ifsProbs).
-  function createIfsState(ifs, view, W, H, colorMode, seed) {
+  // With "bounds" (bounding box of the attractor) the state also gets a deep-zoom plan (see ifsZoomPlan).
+  function createIfsState(ifs, view, W, H, colorMode, seed, bounds) {
     const k = ifs.maps.length, m = ifs.maps, cum = new Float64Array(k);
     let acc = 0;
     for (let i = 0; i < k; i++) { acc += m[i].p; cum[i] = acc; }
     function col(key) { return Float64Array.from(m.map(function (q) { return Number(q[key]) || 0; })); }
-    return {
+    const st = {
       kind: 'ifs', k: k, cum: cum, A: col('a'), B: col('b'), C: col('c'), D: col('d'), E: col('e'), F: col('f'),
       W: W, H: H, cx: view.cx, cy: view.cy, sc: view.sc,
       dens: new Float32Array(W * H), hue: new Float32Array(W * H),
       mode: colorMode, rng: mulberry32(seed),
       x: 0, y: 0, prev: 0, prev2: 0, iter: 0, done: 0
     };
+    if (bounds) st.zw = ifsZoomPlan(ifs, view, W, H, safeBox(ifs, bounds));
+    return st;
+  }
+
+  // A box that is guaranteed to contain the whole attractor (the sampled bounding box can miss
+  // extreme points). Start from the sampled box, add the fixed point of every map (these lie on
+  // the attractor), then grow it by the images of itself: if A lies in the box B, then
+  // A = union of f_i(A) lies in the union of the images of B, so every round stays a valid cover.
+  function safeBox(ifs, bounds) {
+    const maps = ifs.maps, b = { minx: bounds.minx, maxx: bounds.maxx, miny: bounds.miny, maxy: bounds.maxy };
+    function include(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return false;
+      let grew = false;
+      if (x < b.minx) { b.minx = x; grew = true; } if (x > b.maxx) { b.maxx = x; grew = true; }
+      if (y < b.miny) { b.miny = y; grew = true; } if (y > b.maxy) { b.maxy = y; grew = true; }
+      return grew;
+    }
+    maps.forEach(function (q) {
+      const det = (1 - q.a) * (1 - q.d) - q.b * q.c;
+      if (Math.abs(det) > 1e-12) include(((1 - q.d) * q.e + q.b * q.f) / det, (q.c * q.e + (1 - q.a) * q.f) / det);
+    });
+    for (let round = 0; round < 8; round++) {
+      let grew = false;
+      const cx = [b.minx, b.maxx, b.maxx, b.minx], cy = [b.miny, b.miny, b.maxy, b.maxy];
+      maps.forEach(function (q) {
+        for (let i = 0; i < 4; i++) if (include(q.a * cx[i] + q.b * cy[i] + q.e, q.c * cx[i] + q.d * cy[i] + q.f)) grew = true;
+      });
+      if (!grew) break;
+    }
+    const m = Math.max(0.01 * Math.max(b.maxx - b.minx, b.maxy - b.miny), 1e-9);
+    return { minx: b.minx - m, maxx: b.maxx + m, miny: b.miny - m, maxy: b.maxy + m };
+  }
+
+  // The same IFS written for a polygon game without restriction rules: every target T becomes
+  // the map  P -> (1 - r) * P + r * T.  (Used for deep zoom and for the "View as IFS" button.)
+  function polygonToIfs(p) {
+    const t = buildTargets(p), maps = [];
+    for (let i = 0; i < t.total; i++) {
+      maps.push({ a: 1 - p.r, b: 0, c: 0, d: 1 - p.r, e: p.r * t.xs[i], f: p.r * t.ys[i], p: 1 / t.total });
+    }
+    return { maps: maps };
+  }
+
+  /*
+   * Deep zoom. Plain random jumping wastes almost every point when the view shows only a tiny part
+   * of the picture. Instead we find the "words" (map sequences) w = (w1, ..., wk) whose image of the
+   * attractor's bounding box meets the view window; the point set is  f_w1(f_w2(...f_wk(q)))  with q
+   * on the attractor. Exactly those parts of the picture are visible in the window, and the
+   * probability of a word is the product of its map probabilities, so the density is exact.
+   *
+   * A word is expanded (one more map appended at the inside) until its box is no larger than the window.
+   * Returns typed arrays for sampling: cumulative probabilities and the affine map of every word,
+   * plus the first two letters (needed for the colour modes).
+   */
+  function ifsZoomPlan(ifs, view, W, H, bounds) {
+    const maps = ifs.maps, k = maps.length;
+    const hw = W / (2 * view.sc), hh = H / (2 * view.sc), pad = 2 / view.sc;
+    const x0 = view.cx - hw - pad, x1 = view.cx + hw + pad, y0 = view.cy - hh - pad, y1 = view.cy + hh + pad;
+    // Limits: words kept, nesting depth (a map that shrinks only by 0.99 needs ~2000 levels for x10^9),
+    // and the total number of words examined (keeps planning fast).
+    const span = Math.max(2 * hw, 2 * hh), MAXW = 50000, MAXDEPTH = 3000, BUDGET = 3000000;
+    let visited = 0, limited = false;
+    const bx = [bounds.minx, bounds.maxx, bounds.maxx, bounds.minx], by = [bounds.miny, bounds.miny, bounds.maxy, bounds.maxy];
+
+    function corners(w) {
+      const px = [], py = [];
+      for (let i = 0; i < 4; i++) { px.push(w.a * bx[i] + w.b * by[i] + w.e); py.push(w.c * bx[i] + w.d * by[i] + w.f); }
+      return { px: px, py: py };
+    }
+    function extent(c) {
+      return { minx: Math.min.apply(null, c.px), maxx: Math.max.apply(null, c.px), miny: Math.min.apply(null, c.py), maxy: Math.max.apply(null, c.py) };
+    }
+    // Separating-axis test: image parallelogram (corners p0..p3) against the window rectangle.
+    function hits(c, e) {
+      if (e.maxx < x0 || e.minx > x1 || e.maxy < y0 || e.miny > y1) return false;
+      const ex = [c.px[1] - c.px[0], c.px[3] - c.px[0]], ey = [c.py[1] - c.py[0], c.py[3] - c.py[0]];
+      const rx = [x0, x1, x1, x0], ry = [y0, y0, y1, y1];
+      for (let t = 0; t < 2; t++) {
+        const nx = -ey[t], ny = ex[t];
+        if (nx === 0 && ny === 0) continue;
+        let pmin = Infinity, pmax = -Infinity, rmin = Infinity, rmax = -Infinity;
+        for (let i = 0; i < 4; i++) {
+          const d = nx * c.px[i] + ny * c.py[i], r = nx * rx[i] + ny * ry[i];
+          if (d < pmin) pmin = d; if (d > pmax) pmax = d;
+          if (r < rmin) rmin = r; if (r > rmax) rmax = r;
+        }
+        if (pmax < rmin || pmin > rmax) return false;
+      }
+      return true;
+    }
+
+    let frontier = [{ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, P: 1, l0: -1, l1: -1, depth: 0 }];
+    const done = [];
+    while (frontier.length) {
+      visited += frontier.length;
+      // First discard the words whose image misses the window, then apply the limits to the survivors.
+      const alive = [];
+      for (let i = 0; i < frontier.length; i++) {
+        const c = corners(frontier[i]), e = extent(c);
+        if (hits(c, e)) alive.push({ w: frontier[i], e: e });
+      }
+      const next = [], capped = done.length + alive.length > MAXW || visited > BUDGET;
+      for (let i = 0; i < alive.length; i++) {
+        const w = alive[i].w, e = alive[i].e;
+        const size = Math.max(e.maxx - e.minx, e.maxy - e.miny);
+        if (capped || size <= span || size === 0 || w.depth >= MAXDEPTH) {
+          if (size > span && size > 0) limited = true;          // a word larger than the window had to be kept
+          done.push(w); continue;
+        }
+        for (let m = 0; m < k; m++) {
+          const q = maps[m];
+          next.push({
+            a: w.a * q.a + w.b * q.c, b: w.a * q.b + w.b * q.d, c: w.c * q.a + w.d * q.c, d: w.c * q.b + w.d * q.d,
+            e: w.a * q.e + w.b * q.f + w.e, f: w.c * q.e + w.d * q.f + w.f,
+            P: w.P * q.p,
+            l0: w.depth === 0 ? m : w.l0,
+            l1: w.depth === 0 ? -1 : (w.depth === 1 ? m : w.l1),
+            depth: w.depth + 1
+          });
+        }
+      }
+      frontier = next;
+    }
+    const n = done.length, cum = new Float64Array(n);
+    const plan = { n: n, limited: limited, cum: cum, A: new Float64Array(n), B: new Float64Array(n), C: new Float64Array(n), D: new Float64Array(n),
+                   E: new Float64Array(n), F: new Float64Array(n), L0: new Int16Array(n), L1: new Int16Array(n) };
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += done[i].P;
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const w = done[i];
+      acc += w.P / (sum || 1); cum[i] = acc;
+      plan.A[i] = w.a; plan.B[i] = w.b; plan.C[i] = w.c; plan.D[i] = w.d; plan.E[i] = w.e; plan.F[i] = w.f;
+      plan.L0[i] = w.l0; plan.L1[i] = w.l1;
+    }
+    if (n) cum[n - 1] = 1;
+    return plan;
+  }
+
+  // Deep-zoom sampling: one ordinary random-walk step gives a point q of the attractor; a word w
+  // is drawn with probability P(w) and the point f_w(q) is plotted.
+  function simulateIFSZoom(s, count) {
+    const zw = s.zw;
+    if (!zw.n) { s.iter += count; return; }               // the window shows no part of the picture
+    const k = s.k, cum = s.cum, A = s.A, B = s.B, C = s.C, D = s.D, E = s.E, F = s.F, rng = s.rng;
+    const cw = zw.cum, WA = zw.A, WB = zw.B, WC = zw.C, WD = zw.D, WE = zw.E, WF = zw.F, L0 = zw.L0, L1 = zw.L1, nw = zw.n;
+    const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
+    const hw = W / 2, hh = H / 2, denom = Math.max(1, k - 1);
+    let x = s.x, y = s.y, prev = s.prev, prev2 = s.prev2, iter = s.iter;
+    for (let n = 0; n < count; n++) {
+      const u = rng();
+      let j = 0;
+      while (j < k - 1 && u > cum[j]) j++;
+      const nx = A[j] * x + B[j] * y + E[j];
+      y = C[j] * x + D[j] * y + F[j];
+      x = nx;
+      if (!(x * x + y * y < 1e24)) { x = 0; y = 0; }
+      prev2 = prev; prev = j; iter++;
+      if (iter <= 30) continue;
+      const v = rng();
+      let lo = 0, hi = nw - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cw[mid] < v) lo = mid + 1; else hi = mid; }
+      const px = Math.floor((WA[lo] * x + WB[lo] * y + WE[lo] - cx) * sc + hw);
+      const py = Math.floor(hh - (WC[lo] * x + WD[lo] * y + WF[lo] - cy) * sc);
+      if (px >= 0 && px < W && py >= 0 && py < H) {
+        const i = py * W + px;
+        dens[i] += 1;
+        if (mode === 1) {
+          hue[i] += 0.12 + 0.88 * (L0[lo] >= 0 ? L0[lo] : prev) / denom;
+        } else if (mode === 2) {
+          const c2 = L1[lo] >= 0 ? L1[lo] : (L0[lo] >= 0 ? prev : prev2);
+          hue[i] += 0.12 + 0.88 * c2 / denom;
+        }
+      }
+    }
+    s.x = x; s.y = y; s.prev = prev; s.prev2 = prev2; s.iter = iter;
   }
 
   function simulateIFS(s, count) {
@@ -192,7 +369,7 @@ function chaosEngine() {
 
   // Run "count" jumps and accumulate the visited pixels into the density buffers.
   function simulate(s, count) {
-    if (s.kind === 'ifs') return simulateIFS(s, count);
+    if (s.kind === 'ifs') return s.zw ? simulateIFSZoom(s, count) : simulateIFS(s, count);
     const tx = s.tx, ty = s.ty, tot = s.tot, table = s.table, r = s.r, rng = s.rng;
     const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
     const hw = W / 2, hh = H / 2, denom = Math.max(1, tot - 1);
@@ -249,7 +426,7 @@ function chaosEngine() {
 
   return { buildTargets: buildTargets, analyze: analyze, touchRatio: touchRatio,
            createState: createState, simulate: simulate,
-           ifsProbs: ifsProbs, createIfsState: createIfsState, ifsBounds: ifsBounds, ifsStepper: ifsStepper, generate: generate, stepper: stepper };
+           ifsProbs: ifsProbs, createIfsState: createIfsState, ifsBounds: ifsBounds, ifsStepper: ifsStepper, polygonToIfs: polygonToIfs, generate: generate, stepper: stepper };
 }
 
 var Chaos = chaosEngine();
@@ -263,7 +440,7 @@ function chaosWorkerMain() {
   self.onmessage = function (e) {
     var m = e.data, my = ++gen;
     if (m.cmd === 'stop') return;
-    var s = m.kind === 'ifs' ? Chaos.createIfsState(m.ifs, m.view, m.W, m.H, m.mode, m.seed)
+    var s = m.kind === 'ifs' ? Chaos.createIfsState(m.ifs, m.view, m.W, m.H, m.mode, m.seed, m.bounds)
                              : Chaos.createState(m.params, m.view, m.W, m.H, m.mode, m.seed);
     var batch = 150000;
     (function loop() {
@@ -273,7 +450,7 @@ function chaosWorkerMain() {
       s.done += n;
       var last = s.done >= m.total;
       var d = s.dens.slice(), h = s.hue.slice();
-      self.postMessage({ id: m.id, dens: d, hue: h, done: s.done, last: last }, [d.buffer, h.buffer]);
+      self.postMessage({ id: m.id, dens: d, hue: h, done: s.done, last: last, words: s.zw ? s.zw.n : 0, limited: s.zw ? s.zw.limited : false }, [d.buffer, h.buffer]);
       batch = Math.min(batch * 2, 2000000);
       if (!last) setTimeout(loop, 0);
     })();

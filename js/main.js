@@ -158,12 +158,14 @@
   // Fallback when Web Workers are unavailable: same loop on the main thread.
   function runLocal(job) {
     clearTimeout(localTimer);
-    var s = Chaos.createState(job.params, job.view, job.W, job.H, job.mode, job.seed), batch = 150000;
+    var s = job.kind === 'ifs' ? Chaos.createIfsState(job.ifs, job.view, job.W, job.H, job.mode, job.seed, job.bounds)
+                               : Chaos.createState(job.params, job.view, job.W, job.H, job.mode, job.seed), batch = 150000;
     (function loop() {
       if (job.id !== jobId) return;
       var n = Math.min(batch, job.total - s.done);
       Chaos.simulate(s, n); s.done += n;
-      onFrame({ id: job.id, dens: s.dens, hue: s.hue, done: s.done, last: s.done >= job.total });
+      onFrame({ id: job.id, dens: s.dens, hue: s.hue, done: s.done, last: s.done >= job.total,
+                words: s.zw ? s.zw.n : 0, limited: s.zw ? s.zw.limited : false });
       batch = Math.min(batch * 2, 2000000);
       if (s.done < job.total) localTimer = setTimeout(loop, 0);
     })();
@@ -171,7 +173,12 @@
 
   function renderFractal() {
     clearTimeout(renderTimer);
-    var job = { id: ++jobId, params: clone(params), view: clone(view), W: W, H: H, mode: colorIndex(), total: ui.points, seed: 12345 };
+    var job = { id: ++jobId, view: clone(view), W: W, H: H, mode: colorIndex(), total: ui.points, seed: 12345 };
+    if (params.forbid.length) {
+      job.params = clone(params);                       // restriction rules: plain game (no deep zoom)
+    } else {                                            // no rules: the game is an IFS, so deep zoom is possible
+      job.kind = 'ifs'; job.ifs = Chaos.polygonToIfs(params); job.bounds = Chaos.ifsBounds(job.ifs);
+    }
     currentJob = job;
     ensureWorker();
     if (worker) worker.postMessage(job); else runLocal(job);
@@ -186,7 +193,11 @@
     redraw();
     var zoom = view.sc / SC0;
     setStatus((f.done / 1e6).toFixed(1) + ' M of ' + (ui.points / 1e6) + ' M points' + (f.last ? ' (done)' : '...') +
-              ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : Math.round(zoom)) + ' · wheel = zoom, drag = move');
+              ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) +
+              (f.words > 1 ? ' · deep zoom: ' + f.words + ' parts' : '') +
+              (f.limited ? ' · detail limited at this depth' : '') +
+              (params.forbid.length && zoom > 30 ? ' · (deep zoom needs no restriction rules)' : '') +
+              ' · wheel = zoom, drag = move');
   }
 
   function redraw() {
@@ -318,7 +329,7 @@
     e.preventDefault();
     var p = evPos(e), f = Math.pow(1.0015, -e.deltaY);
     var wx = (p.x - W / 2) / view.sc + view.cx, wy = (H / 2 - p.y) / view.sc + view.cy;
-    view.sc = clamp(view.sc * f, SC0 * 0.5, SC0 * 20000);
+    view.sc = clamp(view.sc * f, SC0 * 0.5, SC0 * 1e12);
     view.cx = wx - (p.x - W / 2) / view.sc; view.cy = wy - (H / 2 - p.y) / view.sc;
     viewChanged();
   }, { passive: false });

@@ -155,6 +155,19 @@ When **Show maps** is on, the picture shows
 Because the picture is made of the parts that the maps produce, each parallelogram contains a small copy of the whole picture.
 This is the most important diagram for understanding an IFS.
 
+**Dragging the boxes.** With **Show maps** on (fractal mode) every box has four grips, and the table follows as you drag:
+
+- drag inside a box (or its coloured dot) to **move** it;
+- drag the **red** corner to change where the x direction goes (stretch, shear, rotate);
+- drag the **green** corner to change where the y direction goes;
+- drag the **white** corner to **rotate and scale** the whole box with its shape kept.
+
+The picture is recomputed when you release the mouse. Dragging on empty canvas still moves the view; the wheel zooms.
+Turn **Show maps** off to get the plain picture without grips.
+
+**Zooming is real.** The wheel zooms into the fractal itself, not into a pixel picture: each copy is recomputed, so detail stays sharp
+up to about x10^12. For heavily overlapping systems (such as the fern) the status line may say *detail limited at this depth*.
+
 ### 5.4 Display settings
 
 The same as in the Polygon lab (*Points*, *Colour by* with *last map used* / *map used two steps back*, *Colour map*, *Gamma*,
@@ -194,8 +207,8 @@ Browsers save the file in the usual download folder.
 1. Triangle, drag **r** slowly from 0.3 to 0.8: filled, then the Sierpinski triangle, then dust.
 2. Use **Touch** when you change **n** to see the polygon fractals appear.
 3. Colour by *vertex two steps back* to see the structure inside each copy.
-4. Zoom deep into any picture with the mouse wheel; if it looks the same, it is self-similar. (At very deep zoom the picture gets
-   grainy: it needs more points. Choose *20 million*.)
+4. Zoom deep into any picture with the mouse wheel; if it looks the same, it is self-similar. (The IFS lab and restriction-free polygon games zoom
+   into the real fractal, so detail stays sharp; games with restriction rules just get grainy: choose *20 million* points.)
 5. In the IFS lab open the fern with **Show maps** on and change a single number to see what it controls.
 6. Set an **a** value to 1.1 and read the warning.
 7. In the Polygon lab, set up a game and click **View as IFS**: the polygon game *is* an IFS.

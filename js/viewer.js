@@ -27,19 +27,27 @@ var Viewer = (function () {
       e.preventDefault();
       var p = self._pos(e), f = Math.pow(1.0015, -e.deltaY), v = self.view;
       var wx = (p.x - self.W / 2) / v.sc + v.cx, wy = (self.H / 2 - p.y) / v.sc + v.cy;
-      v.sc = Math.max(self.home.sc * 0.5, Math.min(self.home.sc * 20000, v.sc * f));
+      v.sc = Math.max(self.home.sc * 0.5, Math.min(self.home.sc * 1e12, v.sc * f));   // deep zoom is exact up to about 1e12
       v.cx = wx - (p.x - self.W / 2) / v.sc; v.cy = wy - (self.H / 2 - p.y) / v.sc;
       self.schedule();
     }, { passive: false });
-    var drag = null;
-    canvas.addEventListener('pointerdown', function (e) { drag = self._pos(e); canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); });
-    canvas.addEventListener('pointermove', function (e) {
-      if (!drag) return;
+    // Mouse: drag = pan, unless the owner's "interact" object grabs the click first
+    // (interact.down(p, e) returns true to start its own drag; then move(p, e) and up() follow;
+    //  interact.hover(p) may return a cursor name).
+    var drag = null, grab = false;
+    canvas.addEventListener('pointerdown', function (e) {
       var p = self._pos(e);
+      if (self.interact && self.interact.down(p, e)) { grab = true; canvas.setPointerCapture(e.pointerId); return; }
+      drag = p; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging');
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      var p = self._pos(e);
+      if (grab) { self.interact.move(p, e); return; }
+      if (!drag) { if (self.interact && self.interact.hover) canvas.style.cursor = self.interact.hover(p) || ''; return; }
       self.view.cx -= (p.x - drag.x) / self.view.sc; self.view.cy += (p.y - drag.y) / self.view.sc; drag = p;
       self.schedule();
     });
-    function end() { drag = null; canvas.classList.remove('dragging'); }
+    function end() { if (grab) { grab = false; self.interact.up(); } drag = null; canvas.classList.remove('dragging'); }
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   }
 
@@ -51,11 +59,14 @@ var Viewer = (function () {
   };
   P.toPx = function (x, y) { return [(x - this.view.cx) * this.view.sc + this.W / 2, this.H / 2 - (y - this.view.cy) * this.view.sc]; };
 
-  // Choose the home view so that the box fits, and go there.
-  P.fit = function (b) {
+  // Canvas pixel -> world coordinates.
+  P.toWorld = function (px, py) { return [(px - this.W / 2) / this.view.sc + this.view.cx, (this.H / 2 - py) / this.view.sc + this.view.cy]; };
+
+  // Choose the home view so that the box fits, and go there (unless keepView: only the home changes).
+  P.fit = function (b, keepView) {
     var w = b.maxx - b.minx, h = b.maxy - b.miny;
     this.home = { cx: (b.minx + b.maxx) / 2, cy: (b.miny + b.maxy) / 2, sc: Math.min(this.W / (w * 1.12), this.H / (h * 1.12)) };
-    this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc };
+    if (!keepView) this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc };
   };
   P.resetView = function () {
     this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc };
@@ -79,14 +90,15 @@ var Viewer = (function () {
   P._runLocal = function (job) {
     var self = this;
     clearTimeout(this.localTimer);
-    var s = job.kind === 'ifs' ? Chaos.createIfsState(job.ifs, job.view, job.W, job.H, job.mode, job.seed)
+    var s = job.kind === 'ifs' ? Chaos.createIfsState(job.ifs, job.view, job.W, job.H, job.mode, job.seed, job.bounds)
                                : Chaos.createState(job.params, job.view, job.W, job.H, job.mode, job.seed);
     var batch = 150000;
     (function loop() {
       if (job.id !== self.jobId) return;
       var n = Math.min(batch, job.total - s.done);
       Chaos.simulate(s, n); s.done += n;
-      self._onFrame({ id: job.id, dens: s.dens, hue: s.hue, done: s.done, last: s.done >= job.total });
+      self._onFrame({ id: job.id, dens: s.dens, hue: s.hue, done: s.done, last: s.done >= job.total,
+                      words: s.zw ? s.zw.n : 0, limited: s.zw ? s.zw.limited : false });
       batch = Math.min(batch * 2, 2000000);
       if (s.done < job.total) self.localTimer = setTimeout(loop, 0);
     })();
@@ -97,6 +109,7 @@ var Viewer = (function () {
     var job = this.getJob();
     job.id = ++this.jobId; job.W = this.W; job.H = this.H; job.view = { cx: this.view.cx, cy: this.view.cy, sc: this.view.sc };
     job.mode = this.colorMode; job.total = this.points; job.seed = 12345;
+    if (this.bounds) job.bounds = this.bounds;          // enables deep zoom (see Chaos.createIfsState)
     this.currentJob = job;
     this._ensureWorker();
     if (this.worker) this.worker.postMessage(job); else this._runLocal(job);
@@ -119,7 +132,9 @@ var Viewer = (function () {
     this.redraw();
     var zoom = this.view.sc / this.home.sc;
     if (this.status) this.status.textContent = (f.done / 1e6).toFixed(1) + ' M of ' + (this.points / 1e6) + ' M points' +
-      (f.last ? ' (done)' : '...') + ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : Math.round(zoom)) + ' · wheel = zoom, drag = move';
+      (f.last ? ' (done)' : '...') + ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) +
+      (f.words > 1 ? ' · deep zoom: ' + f.words + ' parts' : '') +
+      (f.limited ? ' · detail limited at this depth' : '') + ' · wheel = zoom, drag = move';
   };
 
   P.redraw = function () {

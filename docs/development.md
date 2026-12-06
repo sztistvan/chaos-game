@@ -89,7 +89,8 @@ Run after every change that touches the engine, renderer or UI. Open the app fro
 3. **Polygon lab:** each preset renders; changing n, r, rotation, midpoints, centre, rules re-renders; *Touch* and quick-r buttons work;
    the facts box shows 1.585 for the Sierpinski triangle; the rule warning appears when all offsets are forbidden.
 4. **Display:** colour map, gamma, brightness update instantly; *Colour by* recomputes; *Points* recomputes.
-5. **View:** wheel zoom around the cursor, drag, *Reset view*; *Save PNG* downloads an 800 x 800 image.
+5. **View:** wheel zoom (deep zoom: the fractal is recomputed, test Sierpinski at x1e8 and the dragon at any zoom), drag, *Reset view*; *Save PNG* downloads an 800 x 800 image.
+   IFS lab: drag a box grip (move, red, green, white) and check the table follows and the picture updates on release.
 6. **Step mode (both labs):** Step, +10, Play/Pause, Reset, speed; *Show marks* hides all construction marks; zoom/pan keeps the dots.
 7. **IFS lab:** every preset renders; editing a number updates the picture; add/remove map; automatic probabilities locks the p column;
    `a = 1.1` shows the warning; *Show maps* overlay matches the maps; step mode shows P0 at the chosen start and the log.

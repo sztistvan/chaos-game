@@ -13,7 +13,7 @@ Double-click `index.html`. No server, no installation, no internet needed.
 - **Tutorial** tab: the rule, order from randomness, the effect of the jump ratio,
   self-similarity and dimension, polygons with extra points, restriction rules.
 - **Polygon** tab: number of vertices, jump ratio, rotation, midpoints / centre,
-  restriction rules, colour modes, colour maps, zoom and pan, step-by-step mode, PNG export.
+  restriction rules, colour modes, colour maps, deep zoom into the fractal, draggable map boxes (IFS lab), pan, step-by-step mode, PNG export.
 - **Presets**: built-in dictionary of famous examples; save your own, export / import as JSON.
 - **IFS lab**: a table of affine maps (a-f) with probabilities, automatic probabilities, contraction warnings,
   an overlay showing how every map transforms the picture, a step-by-step mode with an editable start point and a jump log, and presets (fern, dragon, tree, Koch, carpet, ...).
