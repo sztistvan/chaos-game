@@ -171,6 +171,25 @@ function chaosEngine() {
     return { minx: minx, maxx: maxx, miny: miny, maxy: maxy };
   }
 
+  // One IFS jump at a time (step-by-step mode). ifs.maps must have normalised probabilities.
+  function ifsStepper(ifs, seed, x0, y0) {
+    const m = ifs.maps, k = m.length, rng = mulberry32(seed), cum = [];
+    let acc = 0, x = x0 || 0, y = y0 || 0;
+    for (let i = 0; i < k; i++) { acc += m[i].p; cum.push(acc); }
+    return {
+      k: k,
+      next: function () {
+        const u = rng();
+        let j = 0;
+        while (j < k - 1 && u > cum[j]) j++;
+        const q = m[j], fx = x, fy = y, nx = q.a * x + q.b * y + q.e;
+        y = q.c * x + q.d * y + q.f; x = nx;
+        if (!(x * x + y * y < 1e24)) { x = 0; y = 0; }
+        return { fx: fx, fy: fy, j: j, x: x, y: y };
+      }
+    };
+  }
+
   // Run "count" jumps and accumulate the visited pixels into the density buffers.
   function simulate(s, count) {
     if (s.kind === 'ifs') return simulateIFS(s, count);
@@ -230,7 +249,7 @@ function chaosEngine() {
 
   return { buildTargets: buildTargets, analyze: analyze, touchRatio: touchRatio,
            createState: createState, simulate: simulate,
-           ifsProbs: ifsProbs, createIfsState: createIfsState, ifsBounds: ifsBounds, generate: generate, stepper: stepper };
+           ifsProbs: ifsProbs, createIfsState: createIfsState, ifsBounds: ifsBounds, ifsStepper: ifsStepper, generate: generate, stepper: stepper };
 }
 
 var Chaos = chaosEngine();

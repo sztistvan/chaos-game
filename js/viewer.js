@@ -57,7 +57,10 @@ var Viewer = (function () {
     this.home = { cx: (b.minx + b.maxx) / 2, cy: (b.miny + b.maxy) / 2, sc: Math.min(this.W / (w * 1.12), this.H / (h * 1.12)) };
     this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc };
   };
-  P.resetView = function () { this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc }; this.render(); };
+  P.resetView = function () {
+    this.view = { cx: this.home.cx, cy: this.home.cy, sc: this.home.sc };
+    if (this.onViewChange) this.onViewChange(); else this.render();
+  };
 
   P._workerSource = function () { return 'var Chaos=(' + chaosEngine.toString() + ')();\n(' + chaosWorkerMain.toString() + ')();'; };
 
@@ -99,7 +102,16 @@ var Viewer = (function () {
     if (this.worker) this.worker.postMessage(job); else this._runLocal(job);
     if (this.status) this.status.textContent = 'Computing...';
   };
-  P.schedule = function () { var self = this; clearTimeout(this.timer); this.timer = setTimeout(function () { self.render(); }, 30); };
+  P.schedule = function () {
+    var self = this;
+    if (this.onViewChange) { this.onViewChange(); return; }     // a custom mode (e.g. step-by-step) handles it
+    clearTimeout(this.timer); this.timer = setTimeout(function () { self.render(); }, 30);
+  };
+  // Cancel any running computation (a custom mode takes over the canvas).
+  P.stop = function () {
+    this.jobId++; clearTimeout(this.timer); clearTimeout(this.localTimer);
+    if (this.worker) this.worker.postMessage({ cmd: 'stop' });
+  };
 
   P._onFrame = function (f) {
     if (f.id !== this.jobId) return;

@@ -121,7 +121,7 @@
     viewer.colorMode = color === 'last' ? 1 : color === 'two' ? 2 : 0;
     bounds = Chaos.ifsBounds(viewer.getJob().ifs);
     viewer.fit(bounds);
-    viewer.render();
+    if (mode === 'step') stepReset(); else viewer.render();
   }
 
   function drawOverlay(ctx, v) {
@@ -147,12 +147,127 @@
   $('#ipoints').addEventListener('change', function () { viewer.points = +this.value; viewer.render(); });
   $('#icolor').addEventListener('change', function () { color = this.value; changed(); });
   Render.names.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; $('#icmap').appendChild(o); });
-  $('#icmap').addEventListener('change', function () { viewer.display.cmap = this.value; refreshSwatches(); viewer.redraw(); });
-  $('#igamma').addEventListener('input', function () { viewer.display.gamma = +this.value; viewer.redraw(); });
-  $('#ibright').addEventListener('input', function () { viewer.display.bright = +this.value; viewer.redraw(); });
-  $('#ishow').addEventListener('change', function () { viewer.redraw(); });
+  $('#icmap').addEventListener('change', function () { viewer.display.cmap = this.value; refreshSwatches(); repaint(); });
+  $('#igamma').addEventListener('input', function () { viewer.display.gamma = +this.value; repaint(); });
+  $('#ibright').addEventListener('input', function () { viewer.display.bright = +this.value; repaint(); });
+  $('#ishow').addEventListener('change', function () { repaint(); });
   $('#iReset').addEventListener('click', function () { viewer.resetView(); });
   $('#iPng').addEventListener('click', function () { viewer.png('ifs.png'); });
+
+  // ---------------------------------------------------------------- step-by-step mode
+  // Shows the walk from the chosen start point jump by jump: which map was picked and
+  // where the point went. (The fractal view skips the first iterations, so this is the
+  // only place where the start of the walk is visible.)
+  var mode = 'fractal';
+  var step = { st: null, pts: [], last: null, log: [], playing: false, acc: 0, t0: 0, layer: document.createElement('canvas') };
+  step.layer.width = viewer.W; step.layer.height = viewer.H;
+  var lctx = step.layer.getContext('2d');
+
+  function repaint() { if (mode === 'step') { rebuildLayer(); drawStep(); } else viewer.redraw(); }
+  function startPoint() { return { x: parseFloat($('#istartX').value) || 0, y: parseFloat($('#istartY').value) || 0 }; }
+  function dotColor(j) { return color === 'density' ? '#9ad1ff' : mapColor(j); }
+  function dotSize() { var c = step.pts.length / 3; return c < 400 ? 6 : c < 4000 ? 3 : 1.6; }
+  function dot(x, y, j, size) {
+    var p = viewer.toPx(x, y);
+    lctx.fillStyle = dotColor(j); lctx.fillRect(p[0] - size / 2, p[1] - size / 2, size, size);
+  }
+  function rebuildLayer() {
+    lctx.clearRect(0, 0, viewer.W, viewer.H);
+    var s = dotSize();
+    for (var i = 0; i < step.pts.length; i += 3) dot(step.pts[i], step.pts[i + 1], step.pts[i + 2], s);
+  }
+
+  function stepReset() {
+    stepStop();
+    var sp = startPoint(), job = viewer.getJob().ifs;
+    step.st = Chaos.ifsStepper(job, Math.floor(Math.random() * 1e9), sp.x, sp.y);
+    step.probs = job.maps.map(function (m) { return m.p; });
+    // Make the view large enough for the start point and where the first jump can land.
+    var b = { minx: bounds.minx, maxx: bounds.maxx, miny: bounds.miny, maxy: bounds.maxy };
+    function include(x, y) { b.minx = Math.min(b.minx, x); b.maxx = Math.max(b.maxx, x); b.miny = Math.min(b.miny, y); b.maxy = Math.max(b.maxy, y); }
+    include(sp.x, sp.y);
+    job.maps.forEach(function (m) { include(m.a * sp.x + m.b * sp.y + m.e, m.c * sp.x + m.d * sp.y + m.f); });
+    viewer.fit(b);
+    step.x0 = sp.x; step.y0 = sp.y; step.pts = []; step.last = null; step.log = [];
+    lctx.clearRect(0, 0, viewer.W, viewer.H);
+    drawStep();
+  }
+
+  function fmt(v) { return (v < 0 ? '' : ' ') + v.toFixed(3); }
+  function stepOnce(count) {
+    for (var i = 0; i < count; i++) {
+      var r = step.st.next();
+      step.pts.push(r.x, r.y, r.j); step.last = r;
+      dot(r.x, r.y, r.j, dotSize());
+      step.log.push((step.pts.length / 3) + ': map ' + (r.j + 1) + '  (' + fmt(r.fx) + ',' + fmt(r.fy) + ')  ->  (' + fmt(r.x) + ',' + fmt(r.y) + ')');
+      if (step.log.length > 8) step.log.shift();
+    }
+    drawStep();
+  }
+
+  function drawStep() {
+    if (!step.st) return;
+    var ctx = viewer.ctx, W = viewer.W, H = viewer.H, o = viewer.toPx(0, 0), p, q, i;
+    ctx.fillStyle = 'rgb(11,13,18)'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1e2433'; ctx.lineWidth = 1;                       // coordinate axes
+    ctx.beginPath(); ctx.moveTo(0, o[1]); ctx.lineTo(W, o[1]); ctx.moveTo(o[0], 0); ctx.lineTo(o[0], H); ctx.stroke();
+    ctx.drawImage(step.layer, 0, 0);
+    drawOverlay(ctx, viewer);
+    var L = step.last;
+    if (L) {                                                              // the latest jump
+      p = viewer.toPx(L.fx, L.fy); q = viewer.toPx(L.x, L.y);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      ctx.strokeStyle = mapColor(L.j); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 6.283); ctx.stroke();
+    }
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    for (i = 0; i < Math.min(12, step.pts.length / 3); i++) {              // number the first points
+      q = viewer.toPx(step.pts[i * 3], step.pts[i * 3 + 1]);
+      ctx.fillStyle = '#fff'; ctx.fillText('P' + (i + 1), q[0] + 8, q[1] - 8);
+    }
+    p = viewer.toPx(step.x0, step.y0);                                    // the start point
+    ctx.strokeStyle = '#ffb454'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = '#ffb454'; ctx.fillText('P0 (start)', p[0] + 10, p[1] - 8);
+
+    var n = step.pts.length / 3;
+    setStatus(L ? 'Jump ' + n + ': map ' + (L.j + 1) + ' was chosen (probability ' + step.probs[L.j].toFixed(3) + ') and moved the point to (' + L.x.toFixed(3) + ', ' + L.y.toFixed(3) + ').'
+                : 'Press Step or Play. The orange ring is the start point P0; any start works, the first jumps bring it onto the picture.');
+    $('#ilog').textContent = step.log.length ? step.log.join('\n') : 'jump: chosen map   (from x, y)  ->  (to x, y)';
+  }
+
+  function stepStop() { step.playing = false; $('#istepPlay').innerHTML = '&#9654; Play'; }
+  function tick(now) {
+    if (!step.playing) return;
+    step.acc += (now - step.t0) / 1000 * (+$('#istepSpeed').value); step.t0 = now;
+    var n = Math.floor(step.acc);
+    if (n > 0) { step.acc -= n; stepOnce(Math.min(n, 5000)); }
+    if (step.pts.length / 3 > 300000) { stepStop(); return; }
+    requestAnimationFrame(tick);
+  }
+  $('#istepPlay').addEventListener('click', function () {
+    if (step.playing) { stepStop(); return; }
+    step.playing = true; step.acc = 0; step.t0 = performance.now(); this.innerHTML = '&#10074;&#10074; Pause';
+    requestAnimationFrame(tick);
+  });
+  $('#istepOne').addEventListener('click', function () { stepStop(); stepOnce(1); });
+  $('#istepTen').addEventListener('click', function () { stepStop(); stepOnce(10); });
+  $('#istepReset').addEventListener('click', stepReset);
+  $('#istartX').addEventListener('change', stepReset);
+  $('#istartY').addEventListener('change', stepReset);
+
+  function setMode(m) {
+    mode = m;
+    $('#imodeFractal').classList.toggle('active', m === 'fractal');
+    $('#imodeStep').classList.toggle('active', m === 'step');
+    $('#istepTools').hidden = m !== 'step'; $('#ilog').hidden = m !== 'step';
+    if (m === 'step') {
+      viewer.stop(); viewer.onViewChange = function () { rebuildLayer(); drawStep(); };
+      stepReset();
+    } else {
+      stepStop(); viewer.onViewChange = null; viewer.render();
+    }
+  }
+  $('#imodeFractal').addEventListener('click', function () { setMode('fractal'); });
+  $('#imodeStep').addEventListener('click', function () { setMode('step'); });
 
   // ---------------------------------------------------------------- my presets
   function sanitizeMaps(list) {

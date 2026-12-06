@@ -297,6 +297,22 @@
 
   <div class="stage">
     <div class="toolbar">
+      <div class="seg">
+        <button id="imodeFractal" class="active">Fractal</button>
+        <button id="imodeStep">Step-by-step</button>
+      </div>
+      <span id="istepTools" hidden>
+        <button class="small" id="istepPlay">&#9654; Play</button>
+        <button class="small" id="istepOne" title="One jump">Step</button>
+        <button class="small" id="istepTen" title="Ten jumps">+10</button>
+        <button class="small" id="istepReset" title="Start again from the start point">Reset</button>
+        <select id="istepSpeed" title="Jumps per second">
+          <option value="1">1 / s</option><option value="3" selected>3 / s</option><option value="10">10 / s</option>
+          <option value="50">50 / s</option><option value="300">300 / s</option><option value="2000">2000 / s</option>
+        </select>
+        <label class="inl" title="The point where the walk starts. Any start works: the first jumps bring it onto the picture.">start x <input type="number" id="istartX" value="0" step="0.5" class="mini"></label>
+        <label class="inl">y <input type="number" id="istartY" value="0" step="0.5" class="mini"></label>
+      </span>
       <label class="inl" title="Draw the bounding box of the picture and its image under every map"><input type="checkbox" id="ishow" checked> Show maps</label>
       <span class="spacer"></span>
       <button class="small" id="iReset" title="Reset zoom and position">Reset view</button>
@@ -304,6 +320,7 @@
     </div>
     <canvas id="icanvas" width="800" height="800"></canvas>
     <div id="istatus"></div>
+    <pre id="ilog" hidden></pre>
   </div>
 </section>
 

@@ -1,4 +1,4 @@
-# Chaos Game Lab
+﻿# Chaos Game Lab
 
 An interactive, offline teaching tool for the **chaos game**: a built-in tutorial with
 live diagrams, plus a visualizer where every parameter can be changed from the UI.
@@ -16,7 +16,7 @@ Double-click `index.html`. No server, no installation, no internet needed.
   restriction rules, colour modes, colour maps, zoom and pan, step-by-step mode, PNG export.
 - **Presets**: built-in dictionary of famous examples; save your own, export / import as JSON.
 - **IFS lab**: a table of affine maps (a-f) with probabilities, automatic probabilities, contraction warnings,
-  an overlay showing how every map transforms the picture, and presets (fern, dragon, tree, Koch, carpet, ...).
+  an overlay showing how every map transforms the picture, a step-by-step mode with an editable start point and a jump log, and presets (fern, dragon, tree, Koch, carpet, ...).
 - **View as IFS** button in the Polygon lab converts a polygon game into its table of maps.
 
 ## Layout
