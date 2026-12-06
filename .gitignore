@@ -1,0 +1,9 @@
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+# exported images and presets from experiments
+*.png
+exports/
+node_modules/

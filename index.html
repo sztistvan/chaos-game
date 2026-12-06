@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaos Game Lab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <h1>Chaos Game Lab</h1>
+  <nav>
+    <button data-tab="tutorial" class="active">Tutorial</button>
+    <button data-tab="polygon">Polygon lab</button>
+    <button data-tab="ifs" disabled title="Coming soon">IFS lab (soon)</button>
+  </nav>
+</header>
+
+<!-- ======================= TUTORIAL ======================= -->
+<section id="view-tutorial">
+  <h2 style="margin-top:0"><span class="num">&#9679;</span>Order out of randomness</h2>
+  <p class="lead">Take a few points, a die, and one simple rule. Repeat the rule thousands of times and a
+  precise, infinitely detailed shape appears: a <b>fractal</b>. This tutorial explains why, and the
+  <b>Polygon lab</b> lets you change every ingredient and watch what happens.</p>
+
+  <h2><span class="num">1</span>The rule</h2>
+  <p>Mark three corner points <span class="math">V<sub>0</sub>, V<sub>1</sub>, V<sub>2</sub></span> and
+  start anywhere at a point <span class="math">P</span>. Then repeat:</p>
+  <ol>
+    <li>Pick one of the corners at random, call it <span class="math">V</span>.</li>
+    <li>Move from <span class="math">P</span> a fraction <span class="math">r</span> of the way towards <span class="math">V</span>.</li>
+    <li>Mark the new position and make it the new <span class="math">P</span>.</li>
+  </ol>
+  <div class="formula">P<sub>new</sub> = P + r &middot; (V &minus; P) = (1 &minus; r) &middot; P + r &middot; V
+    <small>r = 0.5 means "jump half-way"</small></div>
+  <figure>
+    <div data-diagram="rule"></div>
+    <figcaption>The first six jumps with r = &frac12;. Each dashed line points to the chosen corner; the new point lands half-way along it.</figcaption>
+  </figure>
+
+  <h2><span class="num">2</span>The pattern appears</h2>
+  <p>One jump tells you nothing, and neither do ten. But keep marking the points and the picture slowly
+  emerges. No point ever "aims" at the pattern: the randomness is the same everywhere, yet the points
+  <i>never</i> land in certain regions.</p>
+  <figure>
+    <div class="thumbs" data-diagram="emerge"></div>
+    <figcaption>The same game after 50, 500, 5 000 and 100 000 jumps.</figcaption>
+  </figure>
+  <p><b>Why?</b> After the first few jumps the point is already inside the triangle. A jump towards
+  <span class="math">V<sub>i</sub></span> always lands inside the half-size copy of the triangle that
+  sits at corner <span class="math">V<sub>i</sub></span>. So the point can never be in the empty middle
+  triangle, and the same argument repeats inside every copy, at every scale.</p>
+  <div class="try"><button class="small primary" data-open="sierpinski">Open in the lab &rarr;</button></div>
+
+  <h2><span class="num">3</span>Self-similarity and dimension</h2>
+  <p>The Sierpinski triangle is made of <b>3</b> copies of itself, each scaled by <b>&frac12;</b>. This is
+  called self-similarity. If a shape consists of <span class="math">m</span> copies each scaled by
+  <span class="math">s</span>, its <b>similarity dimension</b> is</p>
+  <div class="formula">D = ln m / ln (1/s)
+    <small>triangle: m = 3, s = &frac12; &rarr; D = ln 3 / ln 2 &asymp; 1.585</small></div>
+  <p>A line has dimension 1 and a filled area has dimension 2; the triangle lies in between: more than a
+  line, less than an area. In the chaos game, <span class="math">m</span> is the number of targets and
+  <span class="math">s = 1 &minus; r</span>. The lab shows this number for you.</p>
+  <figure>
+    <div data-diagram="selfsim"></div>
+    <figcaption>Three half-size copies, one at each corner.</figcaption>
+  </figure>
+
+  <h2><span class="num">4</span>Changing the jump ratio r</h2>
+  <p>The copies have size <span class="math">1 &minus; r</span>. What happens as <span class="math">r</span> changes?</p>
+  <figure>
+    <div class="thumbs" data-ratios="0.3,0.5,0.6,0.7"></div>
+    <figcaption>Triangle with different r.</figcaption>
+  </figure>
+  <ul>
+    <li><b>r &lt; &frac12;</b>: the copies are larger than half, they <i>overlap</i> and the triangle fills in.</li>
+    <li><b>r = &frac12;</b>: the copies just touch. This is the Sierpinski triangle.</li>
+    <li><b>r &gt; &frac12;</b>: the copies are small and <i>separate</i>. Gaps open up and only dust is left.</li>
+  </ul>
+  <div class="callout">Try it: open the lab and drag the <b>r</b> slider slowly from 0.3 to 0.8.</div>
+
+  <h2><span class="num">5</span>More vertices and extra points</h2>
+  <p>Use a square, a pentagon, a hexagon... and optionally add the <b>midpoints</b> of the sides or the
+  <b>centre</b> as extra targets. The best-known results are found by choosing <span class="math">r</span>
+  so that neighbouring copies just touch: for <span class="math">n</span> corners the copies have scale
+  1/(2(1 + cos(2&pi;/n) + ...)), and the lab has a <b>Touch</b> button that sets this for you.</p>
+  <figure>
+    <div class="thumbs" data-presets="carpet,vicsek,pentaflake,hexaflake"></div>
+    <figcaption>Carpet: 8 targets, scale &#8531; (D &asymp; 1.89). Vicsek: 5 targets, scale &#8531; (D &asymp; 1.46).
+    Pentaflake: 5 targets, scale 0.382 (D &asymp; 1.67). Hexaflake: 7 targets, scale &#8531; (D &asymp; 1.77).</figcaption>
+  </figure>
+
+  <h2><span class="num">6</span>Restriction rules</h2>
+  <p>So far every target could be chosen at every step. Now add a rule about the <b>previous</b> choice,
+  for example "never the same vertex twice in a row", or "never the vertex next to the previous one".
+  Some rules change the picture dramatically and some change nothing. The vertices are numbered
+  counter-clockwise from the top: <span class="math">0, 1, 2, ...</span>; <b>+1</b> means "the next one
+  after the previous vertex", <b>+2</b> the one after that, and so on.</p>
+  <figure>
+    <div class="thumbs" data-presets="square-no-repeat,square-no-next,square-no-opposite,pentagon-no-repeat"></div>
+    <figcaption>Same polygon, different rules.</figcaption>
+  </figure>
+
+  <h2><span class="num">7</span>Experiments for you</h2>
+  <ol class="experiments">
+    <li>Use the <b>Step-by-step</b> view and predict where each new point will land before you press <i>Step</i>.</li>
+    <li>On the triangle, find the <i>exact</i> value of <span class="math">r</span> where the picture changes
+      from filled to hollow. How does it match the dimension formula?</li>
+    <li>Switch the colour mode to <b>vertex two steps back</b>. What do the colours tell you about the sub-copies?</li>
+    <li>Start from the square with <span class="math">r = &frac12;</span> and try every combination of forbidden offsets. Which rules produce a fractal?</li>
+    <li>Find parameters for a pentagon or hexagon that give a new fractal and save it as your own preset.</li>
+    <li>Zoom into any fractal with the mouse wheel. Does it look the same? That is self-similarity.</li>
+  </ol>
+
+  <h2><span class="num">8</span>What comes next</h2>
+  <p>In the planned <b>IFS lab</b>, each target becomes a general transformation: it can shrink, rotate,
+  shear and shift the picture, each with its own probability. The Sierpinski triangle is then three
+  transformations, and more complicated sets of them give the Barnsley fern and the dragon curve.</p>
+  <div class="try"><button class="small primary" data-tab-go="polygon">Go to the Polygon lab &rarr;</button></div>
+</section>
+
+<!-- ======================= POLYGON LAB ======================= -->
+<section id="view-polygon" hidden>
+  <aside class="panel">
+    <h3>Preset</h3>
+    <div class="row"><select id="preset" title="Choose a ready-made example"></select></div>
+    <div id="presetDesc"></div>
+    <div class="btns">
+      <button class="small" id="btnSave" title="Save the current settings as your own preset">Save as...</button>
+      <button class="small" id="btnDelete" title="Delete this preset of yours">Delete</button>
+      <button class="small" id="btnExport" title="Download your presets as a JSON file">Export</button>
+      <button class="small" id="btnImport" title="Load presets from a JSON file">Import</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+
+    <h3>Game</h3>
+    <div class="row"><label for="n" title="Number of polygon corners">Vertices n</label>
+      <input type="range" id="n" min="3" max="12" step="1"><input type="number" id="nNum" min="3" max="12" step="1"></div>
+    <div class="row"><label for="r" title="Fraction of the distance travelled towards the chosen target">Jump r</label>
+      <input type="range" id="r" min="0.05" max="0.95" step="0.001"><input type="number" id="rNum" min="0.01" max="0.99" step="0.001"></div>
+    <div class="btns">
+      <button class="small" data-r="0.5" title="half-way">&frac12;</button>
+      <button class="small" data-r="0.3333333" title="one third">&#8531;</button>
+      <button class="small" data-r="0.6666667" title="two thirds">&#8532;</button>
+      <button class="small" data-r="0.6180340" title="golden ratio">0.618</button>
+      <button class="small" id="btnTouch" title="r at which neighbouring copies just touch (for this n)">Touch</button>
+    </div>
+    <div class="row"><label for="rot" title="Rotate the polygon">Rotation</label>
+      <input type="range" id="rot" min="0" max="360" step="1"><input type="number" id="rotNum" min="0" max="360" step="1"></div>
+    <div class="checks">
+      <label title="Add the midpoint of every side as a target"><input type="checkbox" id="mid"> side midpoints</label>
+      <label title="Add the centre of the polygon as a target"><input type="checkbox" id="cen"> centre</label>
+    </div>
+
+    <h3>Restriction rule</h3>
+    <div class="hint">Forbid these vertices relative to the previously chosen one (vertices are numbered counter-clockwise from the top):</div>
+    <div class="checks" id="rules"></div>
+    <div class="warn" id="ruleWarn" hidden>These rules forbid every vertex after some vertex, so the rule is ignored there.</div>
+
+    <h3>Display</h3>
+    <div class="row"><label for="points" title="How many jumps to compute">Points</label>
+      <select id="points">
+        <option value="1000000">1 million</option>
+        <option value="5000000" selected>5 million</option>
+        <option value="20000000">20 million</option>
+      </select></div>
+    <div class="row"><label for="color" title="What the colour means">Colour by</label>
+      <select id="color">
+        <option value="density">density</option>
+        <option value="last">last vertex chosen</option>
+        <option value="two">vertex two steps back</option>
+      </select></div>
+    <div class="row"><label for="cmap">Colour map</label><select id="cmap"></select></div>
+    <div class="row"><label for="gamma" title="Below 1 brightens faint areas">Gamma</label>
+      <input type="range" id="gamma" min="0.3" max="2" step="0.05" value="1"></div>
+    <div class="row"><label for="bright">Brightness</label>
+      <input type="range" id="bright" min="0.5" max="3" step="0.05" value="1.2"></div>
+
+    <div id="facts"></div>
+  </aside>
+
+  <div class="stage">
+    <div class="toolbar">
+      <div class="seg">
+        <button id="modeFractal" class="active">Fractal</button>
+        <button id="modeStep">Step-by-step</button>
+      </div>
+      <span id="stepTools" hidden>
+        <button class="small" id="stepPlay">&#9654; Play</button>
+        <button class="small" id="stepOne" title="One jump">Step</button>
+        <button class="small" id="stepTen" title="Ten jumps">+10</button>
+        <button class="small" id="stepReset">Reset</button>
+        <select id="stepSpeed" title="Jumps per second">
+          <option value="1">1 / s</option><option value="3" selected>3 / s</option><option value="10">10 / s</option>
+          <option value="50">50 / s</option><option value="300">300 / s</option><option value="2000">2000 / s</option>
+        </select>
+      </span>
+      <span class="spacer"></span>
+      <button class="small" id="btnReset" title="Reset zoom and position">Reset view</button>
+      <button class="small" id="btnPng" title="Download the picture as PNG">Save PNG</button>
+    </div>
+    <canvas id="canvas" width="800" height="800"></canvas>
+    <div id="status"></div>
+  </div>
+</section>
+
+<!-- ======================= IFS (placeholder) ======================= -->
+<section id="view-ifs" hidden>
+  <div class="coming"><h2>IFS lab - coming soon</h2>
+  <p>General affine maps with probabilities: the Barnsley fern, the dragon curve and more.</p></div>
+</section>
+
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/diagrams.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
