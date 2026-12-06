@@ -43,4 +43,4 @@ Plain `<script>` files only (no ES modules, no fetch) so that everything works f
 
 ## License
 
-MIT, see `LICENSE`.
+MIT License, Copyright (c) 2026 István Szatmári. See `LICENSE`.
