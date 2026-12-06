@@ -29,7 +29,7 @@ Append to the array in `IFS_PRESETS` (also `js/presets.js`). A map row is `[a, b
 ```
 
 - Probabilities are rescaled to sum to 1; use `auto: true` to compute them from `|det|` instead.
-- Check that every map is contractive (the lab shows a warning otherwise).
+- Check that every map is contractive (the lab shows a warning otherwise). Deep zoom and the draggable boxes work for every IFS preset without extra code.
 - Rotation by angle `t` and scale `s`: `a = d = s cos t`, `b = -s sin t`, `c = s sin t`.
 - To list it in the Tutorial, add its id to `data-ifs="..."`.
 
@@ -51,7 +51,7 @@ Colour modes are numbers: 0 density, 1 last choice, 2 choice two steps back. To 
    `else if (mode === 3) hue[i] += 0.12 + 0.88 * ... / denom;` next to the existing branches.
 2. `render.js`: nothing, as long as the mode uses the class-value path (any mode other than 0).
 3. `index.html`: add an `<option>` to `#color` and `#icolor`.
-4. `main.js` (`colorIndex`) and `ifslab.js` (`changed`): map the option value to the number 3.
+4. `main.js` (`colorIndex`) and `ifslab.js` (`changed`, where `viewer.colorMode` is set): map the option value to the number 3.
 5. Step-mode dot colours use the last choice only; extend them if you want the mode shown there too.
 
 ## 5. Add a restriction rule type (polygon lab)
@@ -73,7 +73,7 @@ Add UI in the "Restriction rule" panel and put the new field into `params`, `DEF
 
 1. `index.html`: add a button `<button data-tab="name">` in `<nav>`, a `<section id="view-name" hidden>`, and `<script src="js/name.js">` after `main.js`.
 2. `main.js`: add `'name'` to the array in `switchTab()`.
-3. Write `js/name.js` as an IIFE. Reuse `Viewer` for a density canvas (set `getJob`, `onDraw`, `onViewChange` as needed). Use unique element ids (prefix them).
+3. Write `js/name.js` as an IIFE. Reuse `Viewer` for a density canvas (set `getJob`, `onDraw`, `onViewChange` as needed; set `viewer.bounds` to enable deep zoom for IFS jobs and `viewer.interact` for your own mouse handling). Use unique element ids (prefix them).
 4. Style it in `style.css`; reuse `.panel`, `.stage`, `.toolbar`, `.row`, `.btns`, `.checks`.
 5. Document it in the user guide and the architecture document.
 
@@ -90,7 +90,8 @@ For a point-based family, for example `kind: 'attractor'`:
    Dispatch it at the top of `simulate()` (`if (s.kind === 'attractor') return simulateAttractor(s, count);`) and add the new functions to the returned API.
 2. **Worker:** in `chaosWorkerMain` choose the creator by `m.kind` (add a branch next to the `'ifs'` one). Make the same choice in `Viewer._runLocal` and in
    `main.js` `runLocal`, because the fallback runs the same code on the main thread.
-3. **Model and bounds:** provide a bounds function like `ifsBounds` so the view can be fitted.
+3. **Model and bounds:** provide a bounds function like `ifsBounds` so the view can be fitted. Deep zoom (`zw`, `bounds`) is specific to affine maps; a new family
+   zooms only by recomputing at the new view unless it gets its own plan.
 4. **UI:** a new tab (section 7) with a `Viewer`; `getJob()` returns `{kind: 'attractor', model: {...}, ...}`.
 5. **Presets:** a new array in `presets.js` and a preset drop-down like the IFS lab.
 6. Add engine smoke tests and update the documents.
@@ -109,8 +110,9 @@ The number of points should scale with the pixel count to keep the same smoothne
 
 `main.js` duplicates what `Viewer` does. Steps:
 
-1. Create `var viewer = new Viewer($('#canvas'), $('#status'))`; set `viewer.getJob = () => ({ params: clone(params) })` (no `kind`), `viewer.colorMode`, `viewer.points`,
-   `viewer.display`.
+1. Create `var viewer = new Viewer($('#canvas'), $('#status'))`; set `viewer.getJob` to the same decision as `renderFractal()` in `main.js` (an IFS job from
+   `Chaos.polygonToIfs(params)` when there are no rules, otherwise `{ params: clone(params) }`), `viewer.bounds` (null when rules are present),
+   `viewer.colorMode`, `viewer.points`, `viewer.display`.
 2. Replace `renderFractal`, `scheduleRender`, `onFrame`, `redraw`, the worker code and the zoom/pan handlers with `viewer.render()`, `viewer.schedule()`, `viewer.redraw()`.
 3. Fit the home view with `viewer.fit({minx:-1.15, maxx:1.15, miny:-1.15, maxy:1.15})`; use `viewer.view`/`toPx` in `drawStep`.
 4. Set `viewer.onViewChange` in step mode exactly like `ifslab.js`'s `setMode`.
@@ -122,6 +124,7 @@ The number of points should scale with the pixel count to keep the same smoothne
 |---|---|
 | More fractal families | Strange attractors, Newton and escape-time fractals (see section 8) |
 | Animated zoom or parameter sweeps (GIF/MP4 export) | A `requestAnimationFrame` loop that sweeps `r`; recording needs `MediaRecorder` on the canvas |
+| Deep zoom for restriction rules | Needs a plan over (previous choice, word) pairs; today the rules fall back to plain, grainy zooming |
 | Higher quality output | Supersampling (render at 2x and downscale), PNG at user-chosen resolution |
 | Share a configuration as a link | Encode `params` or `maps` in the URL hash and restore on load |
 | Randomised experiments | "Random preset" button; "perturb the maps" slider |

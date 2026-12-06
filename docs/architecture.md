@@ -1,7 +1,7 @@
 # Architecture
 
 This document describes how Chaos Game Lab is built: constraints, technology, modules, algorithms, data flow and data formats.
-Line numbers are deliberately not quoted; search for the function names instead.
+Line numbers and file sizes are deliberately not quoted (they go stale); search for the function names instead.
 
 ## 1. Purpose and constraints
 
@@ -35,15 +35,15 @@ Browser support: current Chrome, Edge, Firefox. Needs `Float32Array`, `Blob`/`UR
 ## 3. Repository layout
 
 ```
-index.html        page structure + the whole Tutorial text (337 lines)
-css/style.css     one stylesheet for all tabs (104 lines)
-js/engine.js      chaos game + IFS engine, worker entry point (283 lines)
-js/render.js      density buffers -> pixels, colour maps (66 lines)
-js/presets.js     PRESETS (polygon) and IFS_PRESETS (106 lines)
-js/viewer.js      Viewer class: canvas + worker + zoom/pan + PNG (139 lines)
-js/diagrams.js    live tutorial diagrams and preset thumbnails (205 lines)
-js/main.js        Polygon lab UI, tab switching, presets, step mode (412 lines)
-js/ifslab.js      IFS lab UI: map table, overlay, step mode, presets (350 lines)
+index.html        page structure + the whole Tutorial text
+css/style.css     one stylesheet for all tabs
+js/engine.js      chaos game + IFS engine, worker entry point
+js/render.js      density buffers -> pixels, colour maps
+js/presets.js     PRESETS (polygon) and IFS_PRESETS
+js/viewer.js      Viewer class: canvas + worker + zoom/pan + mouse hooks + PNG
+js/diagrams.js    live tutorial diagrams and preset thumbnails
+js/main.js        Polygon lab UI, tab switching, presets, step mode
+js/ifslab.js      IFS lab UI: map table, overlay, draggable boxes, step mode, presets
 docs/             this documentation
 README.md         short project introduction
 LICENSE           MIT
@@ -162,6 +162,7 @@ A map is `{a, b, c, d, e, f, p}`: `x' = a x + b y + e`, `y' = c x + d y + f`.
 | `hue` | `Float32Array(W*H)`: sum over visits of a class value in [0.12, 1] (see below) |
 | `mode` | colour mode: 0 density only, 1 colour by last target/map, 2 colour by target/map two steps back |
 | `rng` | seeded `mulberry32` generator (renders are reproducible; seed is 12345 for fractal views) |
+| `zw` | IFS only, and only when `bounds` was given: the deep-zoom plan (see 5.2); `simulate()` then uses `simulateIFSZoom` |
 | `x, y, prev, prev2, iter, done` | walker position, last two choices, iteration counter, completed jumps |
 
 Rules inside the loop:
@@ -199,7 +200,7 @@ sequenceDiagram
   V->>W: postMessage(job)
   loop batches 150k, 300k, ... up to 2M points
     W->>W: Chaos.simulate(state, n)
-    W-->>V: postMessage({id, dens, hue, done, last}, transfer)
+    W-->>V: postMessage({id, dens, hue, done, last, words, limited}, transfer)
     V->>R: Render.toImage(imageData, dens, hue, mode, display)
     V->>V: putImageData + onDraw overlay
   end
@@ -213,14 +214,16 @@ Job (main thread to worker):
 
 ```js
 { id, W, H, view: {cx, cy, sc}, mode, total, seed,
-  kind: 'ifs', ifs: { maps: [{a,b,c,d,e,f,p}] }   // IFS jobs
+  kind: 'ifs', ifs: { maps: [{a,b,c,d,e,f,p}] },  // IFS jobs (also polygon games without rules, via polygonToIfs)
+  bounds: {minx, maxx, miny, maxy}                // optional, IFS jobs only: enables deep zoom
   // or
   params: { n, r, rotation, midpoints, center, forbid }   // polygon jobs (no kind)
 }
 { cmd: 'stop' }                                  // cancel the current job
 ```
 
-Frame (worker to main thread): `{ id, dens, hue, done, last }`. The buffers are copies (`slice()`) transferred to the main thread.
+Frame (worker to main thread): `{ id, dens, hue, done, last, words, limited }` (`words` = number of deep-zoom parts, 0 without a plan;
+`limited` = the deep-zoom enumeration hit a limit). The buffers are copies (`slice()`) transferred to the main thread.
 The receiver ignores frames whose `id` is not the latest job id (`jobId` in `main.js`, `Viewer.jobId`).
 
 Inside the worker a generation counter (`gen`) is incremented on every message; the batch loop stops as soon as its generation
@@ -277,7 +280,8 @@ Other parts:
 - **Tab switching:** `switchTab(name)` toggles `hidden` on the three `<section id="view-...">` elements; `document` has one delegated click
   handler for `[data-open]` (load a polygon preset) and `[data-tab-go]` (go to a tab).
 
-`main.js` does **not** use `Viewer`; it contains its own copy of the worker/zoom/pan code (see known limitations).
+`main.js` does **not** use `Viewer`; it contains its own copy of the worker/zoom/pan code (see known limitations). Its `renderFractal()`
+sends an IFS job (`Chaos.polygonToIfs(params)` plus `bounds`, so deep zoom works) when `forbid` is empty, and a polygon `params` job otherwise.
 
 ## 8. The IFS lab (`js/ifslab.js`, `js/viewer.js`)
 
@@ -297,7 +301,7 @@ drag pan and PNG export. The owner configures it by assigning:
 
 Methods: `fit(bounds)` (set the home view to show a bounding box with 12 % margin), `resetView()`, `render()`, `schedule()` (debounced),
 `redraw()`, `stop()` (cancel a running job; used when step mode takes over the canvas), `toPx(x, y)`, `toWorld(px, py)`, `png(name)`.
-`fit(bounds, keepView)` only moves the home view when `keepView` is true.
+`fit(bounds, keepView)`: with `keepView` true only the home view changes, the current view stays.
 
 ### Draggable map boxes (`ifslab.js`)
 
@@ -314,8 +318,8 @@ State: `ifs = { maps: [{a..f, p}], auto }`, `color`, `currentId`, `bounds`, `mod
 
 ```
 edit table cell -> ifs.maps[i][key] updated -> userChanged() -> changed()
-changed(): updateFacts() (contraction warnings) -> bounds = Chaos.ifsBounds(job) -> viewer.fit(bounds)
-           -> step mode ? stepReset() : viewer.render()
+changed(keepView): updateFacts() (contraction warnings) -> bounds = Chaos.ifsBounds(job) -> viewer.bounds = bounds
+           -> viewer.fit(bounds, keepView) -> step mode ? stepReset() : viewer.render()
 ```
 
 - **Contraction check:** the largest singular value of the linear part, `sigma = sqrt((S + sqrt(S^2 - 4 D^2)) / 2)` with

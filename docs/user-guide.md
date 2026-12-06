@@ -35,7 +35,8 @@ Scroll through the numbered sections. The pictures are generated live by the sam
 ### 4.1 Screen layout
 
 - **Left panel:** all settings.
-- **Centre:** the picture. Mouse wheel = zoom, drag = move. The line under the picture shows the progress and the zoom.
+- **Centre:** the picture. Mouse wheel = zoom (towards the mouse pointer), drag = move. The line under the picture shows the progress and the zoom.
+  Zooming recomputes the fractal itself, so it stays sharp; see [Zooming](#zooming) below. **Reset view** brings back the full picture.
 - **Toolbar above the picture:** switch between *Fractal* and *Step-by-step*, *Reset view*, *Save PNG*.
 
 ### 4.2 Preset
@@ -48,7 +49,7 @@ control, the drop-down shows **- custom -**.
 |---|---|
 | **Save as...** | Saves the current settings as your own preset (you type a name). |
 | **Delete** | Deletes the selected preset of yours (built-in presets cannot be deleted). |
-| **Export** | Downloads all your presets as a `.json` file, to keep or to give to someone. |
+| **Export** | Downloads all your presets as a `.json` file (`my-chaos-presets.json`; `my-ifs-presets.json` in the IFS lab), to keep or to give to someone. |
 | **Import** | Loads presets from such a file. Imported presets are added to yours. |
 
 Your presets are stored **in this browser**. If you use another browser or another computer, or the browser's data is
@@ -59,7 +60,7 @@ cleared, they are gone, so **Export** the ones you want to keep.
 | Control | Meaning |
 |---|---|
 | **Vertices n** | Number of corners of the polygon (3 to 12). Vertex 0 is at the top; the others are numbered counter-clockwise. |
-| **Jump r** | The fraction of the distance travelled towards the chosen target. 0.5 = half-way. The number box accepts 0.01 to 0.99. |
+| **Jump r** | The fraction of the distance travelled towards the chosen target. 0.5 = half-way. The slider covers 0.05 to 0.95; the number box accepts 0.01 to 0.99. |
 | **1/2, 1/3, 2/3, 0.618** | Quick values for r. |
 | **Touch** | Sets r so that neighbouring copies of the picture *just touch* for the current n (for example 0.5 for a triangle, 0.618 for a pentagon). |
 | **Rotation** | Rotates the polygon (degrees). |
@@ -76,6 +77,18 @@ Each checkbox forbids one vertex *relative to the previously chosen one*:
 
 Extra targets (midpoints, centre) are never restricted. If your rules forbid *everything* after some vertex, a red message
 appears and the rule is ignored at that vertex. Try the presets in the *Restriction rules* group first.
+
+### Zooming
+
+Wheel = zoom, drag = move, *Reset view* = back to the whole picture (you can zoom out to half of that, and in to about x10^12).
+
+- **Polygon lab:** the fractal itself is recomputed at every zoom step, so the detail stays sharp, **as long as no restriction rule is
+  ticked**. With rules, zooming only enlarges the dots, so the picture gets grainy (choose more *Points*), and the status line says
+  *deep zoom needs no restriction rules*.
+- **IFS lab:** always recomputed. The status line shows the zoom factor and *deep zoom: N parts* (how many small copies are being
+  drawn). *detail limited at this depth* means that the maps overlap so much (the fern at very deep zoom) that the program stopped
+  splitting the picture; the result is still correct, but less detailed.
+- While you zoom or drag the picture is recomputed after each step; a short flicker is normal.
 
 ### 4.5 Display settings
 
@@ -163,7 +176,8 @@ This is the most important diagram for understanding an IFS.
 - drag the **white** corner to **rotate and scale** the whole box with its shape kept.
 
 The picture is recomputed when you release the mouse. Dragging on empty canvas still moves the view; the wheel zooms.
-Turn **Show maps** off to get the plain picture without grips.
+Turn **Show maps** off to get the plain picture without grips. The grips are not available in step-by-step mode, and the preset drop-down
+shows **- custom -** after you drag. A tip line under the picture repeats these instructions.
 
 **Zooming is real.** The wheel zooms into the fractal itself, not into a pixel picture: each copy is recomputed, so detail stays sharp
 up to about x10^12. For heavily overlapping systems (such as the fern) the status line may say *detail limited at this depth*.
@@ -194,7 +208,7 @@ Levy C curve, Barnsley fern, fractal tree, maple leaf and spiral. Your own prese
 Click **Save PNG**. The file is `chaos-game.png` (Polygon lab) or `ifs.png` (IFS lab), 800 x 800 pixels, and it contains
 **exactly what you see on the canvas**, including the current zoom.
 
-- **With explanations:** leave *Show maps* / *Show marks* on.
+- **With explanations:** leave *Show maps* / *Show marks* on. (With *Show maps* on, the box grips are part of the picture, too.)
 - **Pure result:** switch off **Show maps** (IFS lab) and, in step mode, **Show marks**, then click Save PNG.
   Note that **Show maps is on by default in the IFS lab**, so switch it off before saving a clean picture.
 - Zoom and drag first to frame the picture the way you want it. In step-by-step mode the view is zoomed out so that the start
@@ -210,6 +224,7 @@ Browsers save the file in the usual download folder.
 4. Zoom deep into any picture with the mouse wheel; if it looks the same, it is self-similar. (The IFS lab and restriction-free polygon games zoom
    into the real fractal, so detail stays sharp; games with restriction rules just get grainy: choose *20 million* points.)
 5. In the IFS lab open the fern with **Show maps** on and change a single number to see what it controls.
+   Better still, drag a box by its green corner and watch the numbers b and d change.
 6. Set an **a** value to 1.1 and read the warning.
 7. In the Polygon lab, set up a game and click **View as IFS**: the polygon game *is* an IFS.
 
@@ -225,6 +240,9 @@ Browsers save the file in the usual download folder.
 | My presets disappeared | They are stored per browser. Use **Export** regularly and **Import** to restore. If the browser blocks saving, the status line says so. |
 | **Import** says the file is not valid | Use a file created by **Export**. |
 | The picture flickers while I move the mouse wheel | That is normal; it is recomputed after each zoom step. |
+| I cannot drag the boxes | Switch **Show maps** on and use *Fractal* mode (not step-by-step). Dragging on empty canvas moves the picture instead. |
+| *detail limited at this depth* appears | Zoom out a little, or accept the lower detail (see Zooming). |
+| Zooming in the Polygon lab gives a grainy picture | A restriction rule is ticked. Untick it for a sharp zoom, or use more **Points**. |
 
 ## 9. Glossary
 
@@ -236,4 +254,5 @@ Browsers save the file in the usual download folder.
 - **Affine map**: a stretch/rotation/shear plus a shift.
 - **Contractive**: shrinks distances; required for the IFS picture to settle.
 - **Attractor**: the picture that the walk converges to.
+- **Deep zoom**: zooming by recomputing the small copies of the fractal instead of enlarging pixels.
 - **Density**: how often a spot of the picture was visited.

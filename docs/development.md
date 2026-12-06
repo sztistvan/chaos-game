@@ -77,7 +77,10 @@ Expected: `1.5850` and `0.5000 0.5000 0.6180 0.6667 0.6920 0.7071`. Useful check
 
 - polygon: `analyze()` dimensions of the carpet (ln 8 / ln 3 = 1.8928), Vicsek (1.4650), hexaflake (1.7712);
 - IFS: `ifsProbs(sierpinskiMaps, true)` returns thirds; `ifsBounds()` of the Sierpinski maps is about `x in [0, 1]`, `y in [0, 0.866]`;
-- determinism: two `createState`/`simulate` runs with the same seed give identical `dens` buffers.
+- determinism: two `createState`/`simulate` runs with the same seed give identical `dens` buffers;
+- deep zoom: `createIfsState(ifs, {cx: 0, cy: 0, sc: 4e8}, 800, 800, 0, 1, Chaos.ifsBounds(ifs))` on the Sierpinski maps gives a state with `zw`
+  (`zw.limited === false`) whose density buffer still has lit pixels after `simulate(state, 200000)` (the view is centred on a corner of the triangle,
+  which is on the attractor; a view on a hole would legitimately stay empty).
 
 ### 4.3 Manual regression checklist (browser)
 
@@ -92,6 +95,7 @@ Run after every change that touches the engine, renderer or UI. Open the app fro
 5. **View:** wheel zoom (deep zoom: the fractal is recomputed, test Sierpinski at x1e8 and the dragon at any zoom), drag, *Reset view*; *Save PNG* downloads an 800 x 800 image.
    IFS lab: drag a box grip (move, red, green, white) and check the table follows and the picture updates on release.
 6. **Step mode (both labs):** Step, +10, Play/Pause, Reset, speed; *Show marks* hides all construction marks; zoom/pan keeps the dots.
+   (In the IFS lab the box grips and their hint line are hidden in step mode.)
 7. **IFS lab:** every preset renders; editing a number updates the picture; add/remove map; automatic probabilities locks the p column;
    `a = 1.1` shows the warning; *Show maps* overlay matches the maps; step mode shows P0 at the chosen start and the log.
 8. **Bridge:** Polygon lab to *View as IFS* creates the right number of maps; refused with a rule active.
@@ -115,7 +119,7 @@ stop the server afterwards.
 - **Frames from an old job appear:** check that you compare `f.id` with the latest job id and that the worker receives `{cmd:'stop'}` when a custom mode
   takes over.
 - **Performance:** the dominant costs are the simulation loop (about 5 to 20 M points per render) and `Render.toImage` (one pass over 640 000 pixels per frame).
-  Lower `ui.points` defaults or the maximum batch size (`batch * 2` cap in `chaosWorkerMain`) to trade smoothness for speed.
+  Deep zoom adds the plan computation (`ifsZoomPlan`, capped at 3 M visited words) to the first frame of every zoom step. Lower `ui.points` defaults or the maximum batch size (`batch * 2` cap in `chaosWorkerMain`) to trade smoothness for speed.
 
 ## 6. Release and distribution
 
@@ -161,4 +165,5 @@ If you do not want the documentation in the student ZIP, add the line `docs expo
 | how to run, test or release | this file |
 | you add a recurring modification pattern | [extending.md](extending.md) |
 
-Keep the line counts in section 3 of the architecture document roughly current (`wc -l index.html css/style.css js/*.js`).
+The architecture document deliberately quotes no line counts. Before a release re-read it against the code: function names, state fields,
+worker messages (job and frame), element ids and file formats are the parts that drift.

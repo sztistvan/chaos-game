@@ -23,5 +23,5 @@ It is plain HTML, CSS and JavaScript: no build step, no server, no dependencies.
 
 ## Version
 
-The documentation describes the code at the commit "Add 'Show marks' switch to both step-by-step views" (approx. 2000 lines in total).
+The documentation describes the code including deep zoom and the draggable IFS map boxes (approx. 3 300 lines of code and documents in total).
 Update the documents together with the code; the checklist in [development.md](development.md#7-documentation-upkeep) lists what to touch.
