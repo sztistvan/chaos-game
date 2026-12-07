@@ -104,3 +104,7 @@ input.mini { width: 58px; background: var(--bg); color: var(--text); border: 1px
   font: 12px/1.5 Consolas, "Courier New", monospace; color: #c9d1e3; white-space: pre; overflow-x: auto; }
 
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px 20px 18px; }
+
+.lang { margin-left: auto; display: flex; gap: 4px; }
+.lang button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.lang button.active { color: var(--text); border-color: var(--accent); }

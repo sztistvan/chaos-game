@@ -48,7 +48,7 @@ client. Prefer a folder outside OneDrive (this project is developed in `C:\dev\c
   use no globals other than the language built-ins.
 - **Style:** two-space indentation, single quotes, semicolons, `'use strict'`. `engine.js` uses `const`/`let`; the UI files use `var` and
   function declarations. Keep functions short and comment *why*, not *what*. Each file starts with a header comment that says what it is for.
-- **UI text is English** and every control has a `title` tooltip or a hint text. Students never edit code, so a feature that cannot be
+- **UI text exists in English and Hungarian** (see [architecture.md](architecture.md#9a-languages-jsi18njs-jslang-js)); never put a visible string into the code without a key. Every control has a `title` tooltip or a hint text. Students never edit code, so a feature that cannot be
   reached from the UI does not exist for them.
 - **IDs:** Polygon-lab elements use plain ids (`#n`, `#r`, `#stepPlay`, ...); IFS-lab elements are prefixed with `i` (`#ipreset`, `#istepPlay`, ...).
 - **No frameworks for state:** each lab keeps a few variables and re-reads or re-writes the DOM by hand. Follow the existing flow
@@ -100,7 +100,9 @@ Run after every change that touches the engine, renderer or UI. Open the app fro
    `a = 1.1` shows the warning; *Show maps* overlay matches the maps; step mode shows P0 at the chosen start and the log.
 8. **Bridge:** Polygon lab to *View as IFS* creates the right number of maps; refused with a rule active.
 9. **Presets:** save, delete, export, import (both labs); reload the page and check persistence.
-10. **Fallback:** temporarily make `ensureWorker()` in `main.js` and `Viewer._ensureWorker` in `viewer.js` throw (inside their `try`), reload, and confirm both labs
+10. **Languages:** switch EN and HU on every tab and in step mode; nothing stays in the old language (labels, tooltips, preset menu and description,
+    facts, status line, step log, tutorial thumbnails); `I18n.missing('hu')` in the console returns `[]`; reload and check that the choice is remembered.
+11. **Fallback:** temporarily make `ensureWorker()` in `main.js` and `Viewer._ensureWorker` in `viewer.js` throw (inside their `try`), reload, and confirm both labs
     still render on the main thread. Revert afterwards.
 
 ### 4.4 Using the Claude browser pane
@@ -159,7 +161,8 @@ If you do not want the documentation in the student ZIP, add the line `docs expo
 
 | If you change... | update... |
 |---|---|
-| a control, button or workflow visible to students | [user-guide.md](user-guide.md) and, if needed, the Tutorial text in `index.html` |
+| a control, button or workflow visible to students | [user-guide.md](user-guide.md) and, if needed, the Tutorial text in `index.html`, **plus the Hungarian text in `lang-hu.js`** |
+| any visible text | `index.html` (`data-i18n`) or `lang-en.js`, **and** `lang-hu.js`; run `I18n.missing('hu')` |
 | the engine API, worker messages, state fields, file formats | [architecture.md](architecture.md) (sections 5, 6, 10) |
 | script order, globals, file names | [architecture.md](architecture.md) (sections 3, 4) and `README.md` |
 | how to run, test or release | this file |

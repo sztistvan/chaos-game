@@ -10,6 +10,7 @@ Double-click `index.html`. No server, no installation, no internet needed.
 
 ## Features
 
+- **English and Hungarian** interface, switch in the header (`EN | HU`); the choice is remembered.
 - **Tutorial** tab: the rule, order from randomness, the effect of the jump ratio,
   self-similarity and dimension, polygons with extra points, restriction rules.
 - **Polygon** tab: number of vertices, jump ratio, rotation, midpoints / centre,
@@ -30,6 +31,9 @@ See [`docs/`](docs/README.md): [user guide](docs/user-guide.md), [architecture](
 docs/             user guide and technical documentation
 index.html        page + tutorial text
 css/style.css
+js/i18n.js        language switch (English / Hungarian)
+js/lang-en.js     English texts built by the scripts
+js/lang-hu.js     Hungarian texts
 js/engine.js      chaos game + IFS engine (also runs inside the Web Worker)
 js/viewer.js      canvas with progressive rendering, zoom, pan, mouse hooks (IFS lab)
 js/ifslab.js      IFS lab UI (map table, draggable boxes, step mode)

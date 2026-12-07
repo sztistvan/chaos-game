@@ -42,7 +42,7 @@ var Diagrams = (function () {
     box.appendChild(cv);
     box.appendChild(el('div', { 'class': 'cap' }, title));
     if (sub) box.appendChild(el('div', { 'class': 'sub' }, sub));
-    if (openId) { var btn = el('button', { 'class': 'small' }, 'Open in lab'); btn.setAttribute(openAttr || 'data-open', openId); box.appendChild(btn); }
+    if (openId) { var btn = el('button', { 'class': 'small' }, I18n.t('diag.openInLab')); btn.setAttribute(openAttr || 'data-open', openId); box.appendChild(btn); }
     host.appendChild(box);
     canvasDraw(cv);
   }
@@ -77,7 +77,7 @@ var Diagrams = (function () {
              '</td><td>P' + k + ' &rarr; P' + (k + 1) + '</td></tr>';
     }).join('');
     host.innerHTML = '<div class="seq"><svg viewBox="0 0 360 290" width="360" height="290">' + svg + '</svg>' +
-      '<table><tr><th>Jump</th><th>Random pick</th><th>Move</th></tr>' + rows + '</table></div>';
+      '<table><tr><th>' + I18n.t('diag.jump') + '</th><th>' + I18n.t('diag.pick') + '</th><th>' + I18n.t('diag.move') + '</th></tr>' + rows + '</table></div>';
   }
 
   // --- 2. the pattern emerges ---------------------------------------------------
@@ -96,7 +96,7 @@ var Diagrams = (function () {
           c.fillStyle = PICK_COLORS[k]; c.beginPath();
           c.arc((g.targets.xs[k] - v.cx) * v.sc + size / 2, size / 2 - (g.targets.ys[k] - v.cy) * v.sc, 7, 0, 6.283); c.fill();
         }
-      }, count.toLocaleString('en-US') + ' points');
+      }, I18n.t('diag.points', { n: I18n.lang() === 'hu' ? String(count).replace(/\B(?=(\d{3})+$)/g, ' ') : count.toLocaleString('en-US') }));
     });
   }
 
@@ -116,7 +116,7 @@ var Diagrams = (function () {
       var cx = (A[0] + B[0] + C[0]) / 3, cy = (A[1] + B[1] + C[1]) / 3;
       svg += '<text x="' + X(cx) + '" y="' + (Y(cy) + 5) + '" text-anchor="middle" fill="#fff" font-size="15">&times;&frac12;</text>';
     }
-    svg += '<text x="180" y="262" text-anchor="middle" fill="#8d97ad" font-size="12">the empty middle triangle is never visited</text>';
+    svg += '<text x="180" y="262" text-anchor="middle" fill="#8d97ad" font-size="12">' + I18n.t('diag.empty') + '</text>';
     host.innerHTML = '<svg viewBox="0 0 360 275" width="360" height="275">' + svg + '</svg>';
   }
 
@@ -124,8 +124,8 @@ var Diagrams = (function () {
   function ratioDiagram(host, list) {
     list.split(',').forEach(function (rs) {
       var r = parseFloat(rs), p = Object.assign({}, TRI, { r: r });
-      var note = r < 0.5 ? 'copies overlap' : r === 0.5 ? 'copies touch' : 'copies separate';
-      thumb(host, function (cv) { drawDensity(cv, p, 'last', 400000); }, 'r = ' + r, note);
+      var note = I18n.t(r < 0.5 ? 'diag.overlap' : r === 0.5 ? 'diag.touch' : 'diag.separate');
+      thumb(host, function (cv) { drawDensity(cv, p, 'last', 400000); }, 'r = ' + I18n.num(r), note);
     });
   }
 
@@ -135,8 +135,8 @@ var Diagrams = (function () {
       var pr = PRESETS.filter(function (x) { return x.id === id; })[0];
       if (!pr) return;
       var a = Chaos.analyze(pr.params);
-      var sub = pr.params.forbid.length ? 'with restriction' : 'D ≈ ' + a.dimension.toFixed(2);
-      thumb(host, function (cv) { drawDensity(cv, pr.params, pr.color, 600000); }, pr.name, sub, pr.id);
+      var sub = pr.params.forbid.length ? I18n.t('diag.restricted') : 'D ≈ ' + I18n.num(a.dimension, 2);
+      thumb(host, function (cv) { drawDensity(cv, pr.params, pr.color, 600000); }, I18n.presetName(pr), sub, pr.id);
     });
   }
 
@@ -184,13 +184,14 @@ var Diagrams = (function () {
     ids.split(',').forEach(function (id) {
       var pr = IFS_PRESETS.filter(function (x) { return x.id === id; })[0];
       if (!pr) return;
-      thumb(host, function (cv) { drawIfs(cv, pr, 600000); }, pr.name, pr.maps.length + ' maps', pr.id, 'data-open-ifs');
+      thumb(host, function (cv) { drawIfs(cv, pr, 600000); }, I18n.presetName(pr), I18n.t('diag.nMaps', { n: pr.maps.length }), pr.id, 'data-open-ifs');
     });
   }
 
   function build() {
     var nodes = document.querySelectorAll('[data-diagram],[data-ratios],[data-presets],[data-ifs]');
     Array.prototype.forEach.call(nodes, function (n) {
+      n.innerHTML = '';                      // build() runs again after a language change
       if (n.dataset.diagram === 'rule') ruleDiagram(n);
       else if (n.dataset.diagram === 'emerge') emergeDiagram(n);
       else if (n.dataset.diagram === 'selfsim') selfSimDiagram(n);

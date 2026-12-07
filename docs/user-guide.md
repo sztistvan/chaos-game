@@ -8,6 +8,9 @@ internet connection and no installation are needed. Use a current Chrome, Edge o
 If you downloaded a ZIP file, **extract it first** (right-click, "Extract all") and open `index.html` from the extracted
 folder. Opening it from inside the ZIP preview does not work.
 
+**Language:** the buttons **EN | HU** at the top right switch the whole app between English and Hungarian at any time (the pictures and
+your settings stay). The app remembers your choice; the first time it uses the language of your browser.
+
 The app has three tabs at the top:
 
 | Tab | What it is for |
@@ -239,6 +242,7 @@ Browsers save the file in the usual download folder.
 | The computer feels slow | Use **1 million** points. |
 | My presets disappeared | They are stored per browser. Use **Export** regularly and **Import** to restore. If the browser blocks saving, the status line says so. |
 | **Import** says the file is not valid | Use a file created by **Export**. |
+| Some text is in the wrong language | Click **EN** or **HU** again at the top right. Names you typed yourself (your presets) are not translated. |
 | The picture flickers while I move the mouse wheel | That is normal; it is recomputed after each zoom step. |
 | I cannot drag the boxes | Switch **Show maps** on and use *Fractal* mode (not step-by-step). Dragging on empty canvas moves the picture instead. |
 | *detail limited at this depth* appears | Zoom out a little, or accept the lower detail (see Zooming). |

@@ -6,6 +6,7 @@
   'use strict';
 
   var $ = function (s) { return document.querySelector(s); };
+  var tr = I18n.t;
   var KEYS = ['a', 'b', 'c', 'd', 'e', 'f', 'p'];
   var ifs = { maps: [], auto: false };
   var color = 'last', currentId = null, bounds = null;
@@ -27,26 +28,34 @@
   // ---------------------------------------------------------------- presets (built-in + mine)
   var USER_KEY = 'chaosgame.userIfs.v1', userPresets = [];
   try { userPresets = JSON.parse(localStorage.getItem(USER_KEY)) || []; } catch (e) { userPresets = []; }
-  function persist() { try { localStorage.setItem(USER_KEY, JSON.stringify(userPresets)); } catch (e) { setStatus('This browser blocks saving. Use Export to keep your presets.'); } }
+  function persist() { try { localStorage.setItem(USER_KEY, JSON.stringify(userPresets)); } catch (e) { setStatus(tr('preset.saveFail')); } }
   function all() { return IFS_PRESETS.concat(userPresets.map(function (u) { u.group = 'My presets'; u.user = true; return u; })); }
   function find(id) { return all().filter(function (p) { return p.id === id; })[0]; }
 
   function fillSelect() {
     var sel = $('#ipreset'), groups = {}, order = [];
-    sel.innerHTML = '<option value="">- custom -</option>';
+    sel.innerHTML = '<option value="">' + tr('preset.custom') + '</option>';
     all().forEach(function (p) {
-      if (!groups[p.group]) { groups[p.group] = document.createElement('optgroup'); groups[p.group].label = p.group; order.push(p.group); }
-      var o = document.createElement('option'); o.value = p.id; o.textContent = p.name; groups[p.group].appendChild(o);
+      if (!groups[p.group]) { groups[p.group] = document.createElement('optgroup'); groups[p.group].label = I18n.groupName(p.group); order.push(p.group); }
+      var o = document.createElement('option'); o.value = p.id; o.textContent = I18n.presetName(p); groups[p.group].appendChild(o);
     });
     order.forEach(function (g) { sel.appendChild(groups[g]); });
     sel.value = currentId || '';
+  }
+
+  // The text under the preset menu: the preset's description, the text of a loaded game (a function, so it can be translated), or "Custom settings.".
+  var loadedDesc = null;
+  function showDesc() {
+    var pr = currentId && find(currentId);
+    $('#ipresetDesc').textContent = pr ? I18n.presetDesc(pr) : (loadedDesc ? loadedDesc() : tr('preset.customDesc'));
   }
 
   function apply(pr) {
     ifs = { maps: fromArrays(clone(pr.maps)), auto: !!pr.auto };
     color = pr.color || 'last'; currentId = pr.id;
     $('#icolor').value = color; $('#iauto').checked = ifs.auto;
-    fillSelect(); $('#ipresetDesc').textContent = pr.desc || '';
+    loadedDesc = typeof pr.desc === 'function' ? pr.desc : null;
+    fillSelect(); showDesc();
     buildTable(); changed();
   }
 
@@ -54,10 +63,10 @@
   function buildTable() {
     var body = $('#mapBody'); body.innerHTML = '';
     ifs.maps.forEach(function (m, i) {
-      var tr = document.createElement('tr'), html = '<td class="idx"><span class="sw" style="background:' + mapColor(i) + '"></span>' + (i + 1) + '</td>';
+      var row = document.createElement('tr'), html = '<td class="idx"><span class="sw" style="background:' + mapColor(i) + '"></span>' + (i + 1) + '</td>';
       KEYS.forEach(function (k) { html += '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + k + '" value="' + round(m[k]) + '"></td>'; });
-      html += '<td><button class="small" data-del="' + i + '" title="Remove this map">&times;</button></td>';
-      tr.innerHTML = html; body.appendChild(tr);
+      html += '<td><button class="small" data-del="' + i + '" title="' + tr('ifs.removeMap') + '">&times;</button></td>';
+      row.innerHTML = html; body.appendChild(row);
     });
     updatePCells();
   }
@@ -83,17 +92,17 @@
   });
   $('#mapBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-del]'); if (!b) return;
-    if (ifs.maps.length <= 1) { alert('At least one map is needed.'); return; }
+    if (ifs.maps.length <= 1) { alert(tr('ifs.alertMin')); return; }
     ifs.maps.splice(+b.dataset.del, 1); buildTable(); userChanged();
   });
   $('#addMap').addEventListener('click', function () {
-    if (ifs.maps.length >= 12) { alert('At most 12 maps.'); return; }
+    if (ifs.maps.length >= 12) { alert(tr('ifs.alertMax')); return; }
     ifs.maps.push({ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, p: 0.1 }); buildTable(); userChanged();
   });
   $('#iauto').addEventListener('change', function () { ifs.auto = this.checked; updatePCells(); userChanged(); });
 
   function userChanged() {
-    currentId = null; $('#ipreset').value = ''; $('#ipresetDesc').textContent = 'Custom settings.';
+    currentId = null; loadedDesc = null; $('#ipreset').value = ''; showDesc();
     changed();
   }
 
@@ -108,11 +117,11 @@
     ifs.maps.forEach(function (m, i) {
       sum += Math.max(0, m.p);
       var s = sigma(m);
-      if (s >= 1) warn.push('Map ' + (i + 1) + ' is not contractive (largest stretch = ' + s.toFixed(2) + ' ≥ 1): the picture may not settle.');
+      if (s >= 1) warn.push(tr('ifs.warn', { i: i + 1, s: I18n.num(s, 2) }));
     });
     $('#iWarn').innerHTML = warn.join('<br>'); $('#iWarn').hidden = !warn.length;
-    var txt = 'Maps: <b>' + ifs.maps.length + '</b>';
-    if (!ifs.auto) txt += ' &middot; sum of p = <b>' + sum.toFixed(3) + '</b>' + (Math.abs(sum - 1) > 0.001 ? ' (will be rescaled to 1)' : '');
+    var txt = tr('ifs.facts', { n: ifs.maps.length });
+    if (!ifs.auto) txt += tr('ifs.sum', { s: I18n.num(sum, 3) }) + (Math.abs(sum - 1) > 0.001 ? tr('ifs.rescaled') : '');
     $('#ifacts').innerHTML = txt;
   }
 
@@ -223,7 +232,7 @@
       if (!h) return false;
       drag = { i: h.i, kind: h.kind, ref: clone(bounds), m0: clone(ifs.maps[h.i]), w0: viewer.toWorld(p.x, p.y) };
       viewer.bounds = null;                                 // no deep-zoom plan while the maps change under it
-      currentId = null; $('#ipreset').value = ''; $('#ipresetDesc').textContent = 'Custom settings.';
+      currentId = null; loadedDesc = null; $('#ipreset').value = ''; showDesc();
       return true;
     },
     move: function (p) {
@@ -316,7 +325,7 @@
       var r = step.st.next();
       step.pts.push(r.x, r.y, r.j); step.last = r;
       dot(r.x, r.y, r.j, dotSize());
-      step.log.push((step.pts.length / 3) + ': map ' + (r.j + 1) + '  (' + fmt(r.fx) + ',' + fmt(r.fy) + ')  ->  (' + fmt(r.x) + ',' + fmt(r.y) + ')');
+      step.log.push({ n: step.pts.length / 3, j: r.j, fx: r.fx, fy: r.fy, x: r.x, y: r.y });
       if (step.log.length > 8) step.log.shift();
     }
     drawStep();
@@ -347,16 +356,17 @@
     }
     p = viewer.toPx(step.x0, step.y0);                                    // the start point
     ctx.strokeStyle = '#ffb454'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 6.283); ctx.stroke();
-    ctx.fillStyle = '#ffb454'; ctx.fillText('P0 (start)', p[0] + 10, p[1] - 8);
+    ctx.fillStyle = '#ffb454'; ctx.fillText(tr('ifs.p0'), p[0] + 10, p[1] - 8);
     }
 
     var n = step.pts.length / 3;
-    setStatus(L ? 'Jump ' + n + ': map ' + (L.j + 1) + ' was chosen (probability ' + step.probs[L.j].toFixed(3) + ') and moved the point to (' + L.x.toFixed(3) + ', ' + L.y.toFixed(3) + ').'
-                : 'Press Step or Play. The orange ring is the start point P0; any start works, the first jumps bring it onto the picture.');
-    $('#ilog').textContent = step.log.length ? step.log.join('\n') : 'jump: chosen map   (from x, y)  ->  (to x, y)';
+    setStatus(L ? tr('ifs.stepJump', { n: n, j: L.j + 1, p: I18n.num(step.probs[L.j], 3), x: I18n.num(L.x, 3), y: I18n.num(L.y, 3) }) : tr('ifs.stepHint'));
+    $('#ilog').textContent = step.log.length ? step.log.map(function (r) {
+      return r.n + ': ' + tr('ifs.logMap') + ' ' + (r.j + 1) + '  (' + fmt(r.fx) + ',' + fmt(r.fy) + ')  ->  (' + fmt(r.x) + ',' + fmt(r.y) + ')';
+    }).join('\n') : tr('ifs.logHead');
   }
 
-  function stepStop() { step.playing = false; $('#istepPlay').innerHTML = '&#9654; Play'; }
+  function stepStop() { step.playing = false; $('#istepPlay').innerHTML = tr('btn.play'); }
   function tick(now) {
     if (!step.playing) return;
     step.acc += (now - step.t0) / 1000 * (+$('#istepSpeed').value); step.t0 = now;
@@ -367,7 +377,7 @@
   }
   $('#istepPlay').addEventListener('click', function () {
     if (step.playing) { stepStop(); return; }
-    step.playing = true; step.acc = 0; step.t0 = performance.now(); this.innerHTML = '&#10074;&#10074; Pause';
+    step.playing = true; step.acc = 0; step.t0 = performance.now(); this.innerHTML = tr('btn.pause');
     requestAnimationFrame(tick);
   });
   $('#istepOne').addEventListener('click', function () { stepStop(); stepOnce(1); });
@@ -409,20 +419,20 @@
   function download(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
   $('#iSave').addEventListener('click', function () {
-    var name = prompt('Name for your preset:', '');
+    var name = prompt(tr('preset.askName'), '');
     if (!name || !name.trim()) return;
-    var pr = { id: 'uifs-' + Date.now(), name: name.trim(), desc: 'My own preset.', color: color, auto: ifs.auto, maps: toArrays(clone(ifs.maps)) };
-    userPresets.push(pr); persist(); currentId = pr.id; fillSelect(); $('#ipresetDesc').textContent = pr.desc;
+    var pr = { id: 'uifs-' + Date.now(), name: name.trim(), desc: '', color: color, auto: ifs.auto, maps: toArrays(clone(ifs.maps)) };
+    userPresets.push(pr); persist(); currentId = pr.id; fillSelect(); showDesc();
   });
   $('#iDelete').addEventListener('click', function () {
     var pr = find(currentId);
-    if (!pr || !pr.user) { alert('Only your own presets can be deleted.'); return; }
-    if (!confirm('Delete preset "' + pr.name + '"?')) return;
+    if (!pr || !pr.user) { alert(tr('preset.onlyOwn')); return; }
+    if (!confirm(tr('preset.confirmDelete', { name: pr.name }))) return;
     userPresets = userPresets.filter(function (u) { return u.id !== pr.id; });
-    persist(); currentId = null; fillSelect(); $('#ipresetDesc').textContent = 'Custom settings.';
+    persist(); currentId = null; fillSelect(); showDesc();
   });
   $('#iExport').addEventListener('click', function () {
-    if (!userPresets.length) { alert('You have no saved presets yet. Use "Save as..." first.'); return; }
+    if (!userPresets.length) { alert(tr('preset.none')); return; }
     var blob = new Blob([JSON.stringify({ app: 'chaos-game-lab-ifs', presets: userPresets }, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob); download(url, 'my-ifs-presets.json'); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   });
@@ -437,12 +447,12 @@
         (list || []).forEach(function (u, i) {
           var maps = sanitizeMaps(u && u.maps);
           if (!maps || typeof u.name !== 'string') return;
-          userPresets.push({ id: 'uifs-' + Date.now() + '-' + i, name: u.name.slice(0, 60), desc: String(u.desc || 'Imported preset.').slice(0, 200),
+          userPresets.push({ id: 'uifs-' + Date.now() + '-' + i, name: u.name.slice(0, 60), desc: String(u.desc || '').slice(0, 200),
                              color: ['density', 'last', 'two'].indexOf(u.color) >= 0 ? u.color : 'last', auto: !!u.auto, maps: maps });
           added++;
         });
-        persist(); fillSelect(); setStatus('Imported ' + added + ' preset(s).');
-      } catch (e) { alert('This file is not a valid IFS preset file.'); }
+        persist(); fillSelect(); setStatus(tr('preset.imported', { n: added }));
+      } catch (e) { alert(tr('preset.badFileIfs')); }
     };
     rd.readAsText(file);
   });
@@ -452,7 +462,7 @@
   window.IfsLab = {
     load: function (maps, desc, col) {
       apply({ id: null, maps: maps, color: col || 'last', desc: desc });
-      currentId = null; $('#ipreset').value = '';
+      currentId = null; $('#ipreset').value = ''; showDesc();
     }
   };
   document.addEventListener('click', function (e) {
@@ -462,6 +472,13 @@
     if (pr) { App.switchTab('ifs'); apply(pr); }
   });
 
+  // Language change: rebuild the text that the script produces (the static HTML is handled by I18n itself).
+  I18n.onChange(function () {
+    fillSelect(); showDesc(); buildTable(); updateFacts(); stepStop();
+    if (mode === 'step') drawStep(); else viewer.refreshStatus();
+  });
+
   fillSelect();
   apply(find('ifs-sierpinski'));
+  I18n.start();                       // last script: apply the stored language to the static text and let both labs rebuild
 })();

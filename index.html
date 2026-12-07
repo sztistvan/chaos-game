@@ -11,238 +11,239 @@
 <header>
   <h1>Chaos Game Lab</h1>
   <nav>
-    <button data-tab="tutorial" class="active">Tutorial</button>
-    <button data-tab="polygon">Polygon lab</button>
-    <button data-tab="ifs">IFS lab</button>
+    <button data-tab="tutorial" class="active" data-i18n="tut.1">Tutorial</button>
+    <button data-tab="polygon" data-i18n="tut.2">Polygon lab</button>
+    <button data-tab="ifs" data-i18n="tut.3">IFS lab</button>
   </nav>
+  <div class="lang" title="Language / Nyelv"><button data-lang="en">EN</button><button data-lang="hu">HU</button></div>
 </header>
 
 <!-- ======================= TUTORIAL ======================= -->
 <section id="view-tutorial">
-  <h2 style="margin-top:0"><span class="num">&#9679;</span>Order out of randomness</h2>
-  <p class="lead">Take a few points, a die, and one simple rule. Repeat the rule thousands of times and a
+  <h2 style="margin-top:0"><span class="num">&#9679;</span><span data-i18n="tut.4">Order out of randomness</span></h2>
+  <p class="lead" data-i18n="tut.5">Take a few points, a die, and one simple rule. Repeat the rule thousands of times and a
   precise, infinitely detailed shape appears: a <b>fractal</b>. This tutorial explains why, and the
   <b>Polygon lab</b> lets you change every ingredient and watch what happens.</p>
 
-  <h2><span class="num">1</span>The rule</h2>
-  <p>Mark three corner points <span class="math">V<sub>0</sub>, V<sub>1</sub>, V<sub>2</sub></span> and
+  <h2><span class="num">1</span><span data-i18n="tut.6">The rule</span></h2>
+  <p data-i18n="tut.7">Mark three corner points <span class="math">V<sub>0</sub>, V<sub>1</sub>, V<sub>2</sub></span> and
   start anywhere at a point <span class="math">P</span>. Then repeat:</p>
   <ol>
-    <li>Pick one of the corners at random, call it <span class="math">V</span>.</li>
-    <li>Move from <span class="math">P</span> a fraction <span class="math">r</span> of the way towards <span class="math">V</span>.</li>
-    <li>Mark the new position and make it the new <span class="math">P</span>.</li>
+    <li data-i18n="tut.8">Pick one of the corners at random, call it <span class="math">V</span>.</li>
+    <li data-i18n="tut.9">Move from <span class="math">P</span> a fraction <span class="math">r</span> of the way towards <span class="math">V</span>.</li>
+    <li data-i18n="tut.10">Mark the new position and make it the new <span class="math">P</span>.</li>
   </ol>
-  <div class="formula">P<sub>new</sub> = P + r &middot; (V &minus; P) = (1 &minus; r) &middot; P + r &middot; V
+  <div class="formula" data-i18n="tut.11">P<sub>new</sub> = P + r &middot; (V &minus; P) = (1 &minus; r) &middot; P + r &middot; V
     <small>r = 0.5 means "jump half-way"</small></div>
   <figure>
     <div data-diagram="rule"></div>
-    <figcaption>The first six jumps with r = &frac12;. Each dashed line points to the chosen corner; the new point lands half-way along it.</figcaption>
+    <figcaption data-i18n="tut.12">The first six jumps with r = &frac12;. Each dashed line points to the chosen corner; the new point lands half-way along it.</figcaption>
   </figure>
 
-  <h2><span class="num">2</span>The pattern appears</h2>
-  <p>One jump tells you nothing, and neither do ten. But keep marking the points and the picture slowly
+  <h2><span class="num">2</span><span data-i18n="tut.13">The pattern appears</span></h2>
+  <p data-i18n="tut.14">One jump tells you nothing, and neither do ten. But keep marking the points and the picture slowly
   emerges. No point ever "aims" at the pattern: the randomness is the same everywhere, yet the points
   <i>never</i> land in certain regions.</p>
   <figure>
     <div class="thumbs" data-diagram="emerge"></div>
-    <figcaption>The same game after 50, 500, 5 000 and 100 000 jumps.</figcaption>
+    <figcaption data-i18n="tut.15">The same game after 50, 500, 5 000 and 100 000 jumps.</figcaption>
   </figure>
-  <p><b>Why?</b> After the first few jumps the point is already inside the triangle. A jump towards
+  <p data-i18n="tut.16"><b>Why?</b> After the first few jumps the point is already inside the triangle. A jump towards
   <span class="math">V<sub>i</sub></span> always lands inside the half-size copy of the triangle that
   sits at corner <span class="math">V<sub>i</sub></span>. So the point can never be in the empty middle
   triangle, and the same argument repeats inside every copy, at every scale.</p>
-  <div class="try"><button class="small primary" data-open="sierpinski">Open in the lab &rarr;</button></div>
+  <div class="try"><button class="small primary" data-open="sierpinski" data-i18n="tut.17">Open in the lab &rarr;</button></div>
 
-  <h2><span class="num">3</span>Self-similarity and dimension</h2>
-  <p>The Sierpinski triangle is made of <b>3</b> copies of itself, each scaled by <b>&frac12;</b>. This is
+  <h2><span class="num">3</span><span data-i18n="tut.18">Self-similarity and dimension</span></h2>
+  <p data-i18n="tut.19">The Sierpinski triangle is made of <b>3</b> copies of itself, each scaled by <b>&frac12;</b>. This is
   called self-similarity. If a shape consists of <span class="math">m</span> copies each scaled by
   <span class="math">s</span>, its <b>similarity dimension</b> is</p>
-  <div class="formula">D = ln m / ln (1/s)
+  <div class="formula" data-i18n="tut.20">D = ln m / ln (1/s)
     <small>triangle: m = 3, s = &frac12; &rarr; D = ln 3 / ln 2 &asymp; 1.585</small></div>
-  <p>A line has dimension 1 and a filled area has dimension 2; the triangle lies in between: more than a
+  <p data-i18n="tut.21">A line has dimension 1 and a filled area has dimension 2; the triangle lies in between: more than a
   line, less than an area. In the chaos game, <span class="math">m</span> is the number of targets and
   <span class="math">s = 1 &minus; r</span>. The lab shows this number for you.</p>
   <figure>
     <div data-diagram="selfsim"></div>
-    <figcaption>Three half-size copies, one at each corner.</figcaption>
+    <figcaption data-i18n="tut.22">Three half-size copies, one at each corner.</figcaption>
   </figure>
 
-  <h2><span class="num">4</span>Changing the jump ratio r</h2>
-  <p>The copies have size <span class="math">1 &minus; r</span>. What happens as <span class="math">r</span> changes?</p>
+  <h2><span class="num">4</span><span data-i18n="tut.23">Changing the jump ratio r</span></h2>
+  <p data-i18n="tut.24">The copies have size <span class="math">1 &minus; r</span>. What happens as <span class="math">r</span> changes?</p>
   <figure>
     <div class="thumbs" data-ratios="0.3,0.5,0.6,0.7"></div>
-    <figcaption>Triangle with different r.</figcaption>
+    <figcaption data-i18n="tut.25">Triangle with different r.</figcaption>
   </figure>
   <ul>
-    <li><b>r &lt; &frac12;</b>: the copies are larger than half, they <i>overlap</i> and the triangle fills in.</li>
-    <li><b>r = &frac12;</b>: the copies just touch. This is the Sierpinski triangle.</li>
-    <li><b>r &gt; &frac12;</b>: the copies are small and <i>separate</i>. Gaps open up and only dust is left.</li>
+    <li data-i18n="tut.26"><b>r &lt; &frac12;</b>: the copies are larger than half, they <i>overlap</i> and the triangle fills in.</li>
+    <li data-i18n="tut.27"><b>r = &frac12;</b>: the copies just touch. This is the Sierpinski triangle.</li>
+    <li data-i18n="tut.28"><b>r &gt; &frac12;</b>: the copies are small and <i>separate</i>. Gaps open up and only dust is left.</li>
   </ul>
-  <div class="callout">Try it: open the lab and drag the <b>r</b> slider slowly from 0.3 to 0.8.</div>
+  <div class="callout" data-i18n="tut.29">Try it: open the lab and drag the <b>r</b> slider slowly from 0.3 to 0.8.</div>
 
-  <h2><span class="num">5</span>More vertices and extra points</h2>
-  <p>Use a square, a pentagon, a hexagon... and optionally add the <b>midpoints</b> of the sides or the
+  <h2><span class="num">5</span><span data-i18n="tut.30">More vertices and extra points</span></h2>
+  <p data-i18n="tut.31">Use a square, a pentagon, a hexagon... and optionally add the <b>midpoints</b> of the sides or the
   <b>centre</b> as extra targets. The best-known results are found by choosing <span class="math">r</span>
   so that neighbouring copies just touch: for <span class="math">n</span> corners the copies have scale
   1/(2(1 + cos(2&pi;/n) + ...)), and the lab has a <b>Touch</b> button that sets this for you.</p>
   <figure>
     <div class="thumbs" data-presets="carpet,vicsek,pentaflake,hexaflake"></div>
-    <figcaption>Carpet: 8 targets, scale &#8531; (D &asymp; 1.89). Vicsek: 5 targets, scale &#8531; (D &asymp; 1.46).
+    <figcaption data-i18n="tut.32">Carpet: 8 targets, scale &#8531; (D &asymp; 1.89). Vicsek: 5 targets, scale &#8531; (D &asymp; 1.46).
     Pentaflake: 5 targets, scale 0.382 (D &asymp; 1.67). Hexaflake: 7 targets, scale &#8531; (D &asymp; 1.77).</figcaption>
   </figure>
 
-  <h2><span class="num">6</span>Restriction rules</h2>
-  <p>So far every target could be chosen at every step. Now add a rule about the <b>previous</b> choice,
+  <h2><span class="num">6</span><span data-i18n="tut.33">Restriction rules</span></h2>
+  <p data-i18n="tut.34">So far every target could be chosen at every step. Now add a rule about the <b>previous</b> choice,
   for example "never the same vertex twice in a row", or "never the vertex next to the previous one".
   Some rules change the picture dramatically and some change nothing. The vertices are numbered
   counter-clockwise from the top: <span class="math">0, 1, 2, ...</span>; <b>+1</b> means "the next one
   after the previous vertex", <b>+2</b> the one after that, and so on.</p>
   <figure>
     <div class="thumbs" data-presets="square-no-repeat,square-no-next,square-no-opposite,pentagon-no-repeat"></div>
-    <figcaption>Same polygon, different rules.</figcaption>
+    <figcaption data-i18n="tut.35">Same polygon, different rules.</figcaption>
   </figure>
 
-  <h2><span class="num">7</span>Experiments for you</h2>
+  <h2><span class="num">7</span><span data-i18n="tut.36">Experiments for you</span></h2>
   <ol class="experiments">
-    <li>Use the <b>Step-by-step</b> view and predict where each new point will land before you press <i>Step</i>.</li>
-    <li>On the triangle, find the <i>exact</i> value of <span class="math">r</span> where the picture changes
+    <li data-i18n="tut.37">Use the <b>Step-by-step</b> view and predict where each new point will land before you press <i>Step</i>.</li>
+    <li data-i18n="tut.38">On the triangle, find the <i>exact</i> value of <span class="math">r</span> where the picture changes
       from filled to hollow. How does it match the dimension formula?</li>
-    <li>Switch the colour mode to <b>vertex two steps back</b>. What do the colours tell you about the sub-copies?</li>
-    <li>Start from the square with <span class="math">r = &frac12;</span> and try every combination of forbidden offsets. Which rules produce a fractal?</li>
-    <li>Find parameters for a pentagon or hexagon that give a new fractal and save it as your own preset.</li>
-    <li>Zoom into any fractal with the mouse wheel. Does it look the same? That is self-similarity.</li>
+    <li data-i18n="tut.39">Switch the colour mode to <b>vertex two steps back</b>. What do the colours tell you about the sub-copies?</li>
+    <li data-i18n="tut.40">Start from the square with <span class="math">r = &frac12;</span> and try every combination of forbidden offsets. Which rules produce a fractal?</li>
+    <li data-i18n="tut.41">Find parameters for a pentagon or hexagon that give a new fractal and save it as your own preset.</li>
+    <li data-i18n="tut.42">Zoom into any fractal with the mouse wheel. Does it look the same? That is self-similarity.</li>
   </ol>
 
-  <h2><span class="num">8</span>From polygons to IFS</h2>
-  <p>Look at one jump again: <span class="math">P &rarr; (1 &minus; r)&middot;P + r&middot;V</span>. This is a
+  <h2><span class="num">8</span><span data-i18n="tut.43">From polygons to IFS</span></h2>
+  <p data-i18n="tut.44">Look at one jump again: <span class="math">P &rarr; (1 &minus; r)&middot;P + r&middot;V</span>. This is a
   <b>function</b> that takes a point and returns a new point. For a triangle there are three such functions, one
   per corner, and the chaos game simply applies a randomly chosen one again and again. A set of functions
   applied like this is an <b>Iterated Function System</b> (IFS), and the picture it draws is its
   <b>attractor</b>.</p>
-  <p>The polygon game only allows one kind of function: shrink towards a corner. An IFS allows any
+  <p data-i18n="tut.45">The polygon game only allows one kind of function: shrink towards a corner. An IFS allows any
   <b>affine map</b>:</p>
-  <div class="formula">x&prime; = a&middot;x + b&middot;y + e<br>y&prime; = c&middot;x + d&middot;y + f
+  <div class="formula" data-i18n="tut.46">x&prime; = a&middot;x + b&middot;y + e<br>y&prime; = c&middot;x + d&middot;y + f
     <small>a, b, c, d: stretch, rotate and shear &nbsp;|&nbsp; e, f: shift</small></div>
   <figure>
     <div data-diagram="affine"></div>
-    <figcaption>A map takes the unit square (grey) to a rotated, shrunk and shifted parallelogram (blue). The corner marked O goes to (e, f).</figcaption>
+    <figcaption data-i18n="tut.47">A map takes the unit square (grey) to a rotated, shrunk and shifted parallelogram (blue). The corner marked O goes to (e, f).</figcaption>
   </figure>
-  <p>Two details decide whether this works:</p>
+  <p data-i18n="tut.48">Two details decide whether this works:</p>
   <ul>
-    <li><b>Contraction.</b> Every map must shrink distances (its largest stretch factor must be below 1).
+    <li data-i18n="tut.49"><b>Contraction.</b> Every map must shrink distances (its largest stretch factor must be below 1).
       Then the repeated maps always settle on one unique attractor, whatever the starting point.
       The lab warns you about maps that are not contractive.</li>
-    <li><b>Probabilities.</b> The shape does not depend on the probabilities, but the <i>filling</i> does:
+    <li data-i18n="tut.50"><b>Probabilities.</b> The shape does not depend on the probabilities, but the <i>filling</i> does:
       a map that covers a large area should be chosen more often than one covering a small area. A good rule is
       <span class="math">p &prop; |a&middot;d &minus; b&middot;c|</span> (the area scaling of the map); the lab has an
       "automatic" switch for this.</li>
   </ul>
-  <p>The Sierpinski triangle is three maps with <span class="math">a = d = &frac12;</span>, <span class="math">b = c = 0</span> and
+  <p data-i18n="tut.51">The Sierpinski triangle is three maps with <span class="math">a = d = &frac12;</span>, <span class="math">b = c = 0</span> and
   shifts to the three corners. In the Polygon lab, the <b>View as IFS</b> button converts the current game into exactly such a table.</p>
 
-  <h2><span class="num">9</span>Famous IFS</h2>
+  <h2><span class="num">9</span><span data-i18n="tut.52">Famous IFS</span></h2>
   <figure>
     <div class="thumbs" data-ifs="ifs-fern,ifs-dragon,ifs-tree,ifs-koch,ifs-maple,ifs-spiral"></div>
-    <figcaption>Each picture is the attractor of 2 to 4 affine maps. The fern needs only 28 numbers.</figcaption>
+    <figcaption data-i18n="tut.53">Each picture is the attractor of 2 to 4 affine maps. The fern needs only 28 numbers.</figcaption>
   </figure>
 
-  <h2><span class="num">10</span>Experiments with IFS</h2>
+  <h2><span class="num">10</span><span data-i18n="tut.54">Experiments with IFS</span></h2>
   <ol class="experiments">
-    <li>Open the <b>Barnsley fern</b> and switch on <b>Show maps</b>. The dashed box is the whole fern; each coloured
+    <li data-i18n="tut.55">Open the <b>Barnsley fern</b> and switch on <b>Show maps</b>. The dashed box is the whole fern; each coloured
       parallelogram is where one map sends it. Which map makes the stem? Which makes the leaflets?</li>
-    <li>Change the shift <span class="math">f</span> of map 2 from 1.6 to 1.0. What happens to the stalk?</li>
-    <li>Set <span class="math">a</span> of any map to 1.1. Read the warning, then look at the picture.</li>
-    <li>Switch <b>automatic probabilities</b> on for the fern and compare with the original numbers. Which map loses the most?</li>
-    <li>Rotation by an angle &theta; with scale <span class="math">s</span> is <span class="math">a = d = s&middot;cos&theta;</span>,
+    <li data-i18n="tut.56">Change the shift <span class="math">f</span> of map 2 from 1.6 to 1.0. What happens to the stalk?</li>
+    <li data-i18n="tut.57">Set <span class="math">a</span> of any map to 1.1. Read the warning, then look at the picture.</li>
+    <li data-i18n="tut.58">Switch <b>automatic probabilities</b> on for the fern and compare with the original numbers. Which map loses the most?</li>
+    <li data-i18n="tut.59">Rotation by an angle &theta; with scale <span class="math">s</span> is <span class="math">a = d = s&middot;cos&theta;</span>,
       <span class="math">b = &minus;s&middot;sin&theta;</span>, <span class="math">c = s&middot;sin&theta;</span>. Take the Sierpinski triangle and rotate one of its maps by 20&deg;.</li>
-    <li>Open the Sierpinski triangle in the IFS lab with <b>Show maps</b> on and drag the corners of one box (red, green, white). Watch the numbers in the table change.</li>
-    <li>Build your own: start from the dragon, add a third map, and save the result as your own preset.</li>
+    <li data-i18n="tut.60">Open the Sierpinski triangle in the IFS lab with <b>Show maps</b> on and drag the corners of one box (red, green, white). Watch the numbers in the table change.</li>
+    <li data-i18n="tut.61">Build your own: start from the dragon, add a third map, and save the result as your own preset.</li>
   </ol>
-  <div class="try"><button class="small primary" data-open-ifs="ifs-fern">Open the fern &rarr;</button>
-    <button class="small" data-tab-go="polygon">Polygon lab</button></div>
+  <div class="try"><button class="small primary" data-open-ifs="ifs-fern" data-i18n="tut.62">Open the fern &rarr;</button>
+    <button class="small" data-tab-go="polygon" data-i18n="tut.63">Polygon lab</button></div>
 </section>
 
 <!-- ======================= POLYGON LAB ======================= -->
 <section id="view-polygon" hidden>
   <aside class="panel">
-    <h3>Preset</h3>
-    <div class="row"><select id="preset" title="Choose a ready-made example"></select></div>
+    <h3 data-i18n="pol.1">Preset</h3>
+    <div class="row"><select id="preset" title="Choose a ready-made example" data-i18n-title="pol.2"></select></div>
     <div id="presetDesc"></div>
     <div class="btns">
-      <button class="small" id="btnSave" title="Save the current settings as your own preset">Save as...</button>
-      <button class="small" id="btnDelete" title="Delete this preset of yours">Delete</button>
-      <button class="small" id="btnExport" title="Download your presets as a JSON file">Export</button>
-      <button class="small" id="btnImport" title="Load presets from a JSON file">Import</button>
+      <button class="small" id="btnSave" title="Save the current settings as your own preset" data-i18n-title="pol.3" data-i18n="pol.4">Save as...</button>
+      <button class="small" id="btnDelete" title="Delete this preset of yours" data-i18n-title="pol.5" data-i18n="pol.6">Delete</button>
+      <button class="small" id="btnExport" title="Download your presets as a JSON file" data-i18n-title="pol.7" data-i18n="pol.8">Export</button>
+      <button class="small" id="btnImport" title="Load presets from a JSON file" data-i18n-title="pol.9" data-i18n="pol.10">Import</button>
       <input type="file" id="fileImport" accept=".json,application/json" hidden>
     </div>
 
-    <h3>Game</h3>
-    <div class="row"><label for="n" title="Number of polygon corners">Vertices n</label>
+    <h3 data-i18n="pol.11">Game</h3>
+    <div class="row"><label for="n" title="Number of polygon corners" data-i18n-title="pol.12"><span data-i18n="pol.13">Vertices n</span></label>
       <input type="range" id="n" min="3" max="12" step="1"><input type="number" id="nNum" min="3" max="12" step="1"></div>
-    <div class="row"><label for="r" title="Fraction of the distance travelled towards the chosen target">Jump r</label>
+    <div class="row"><label for="r" title="Fraction of the distance travelled towards the chosen target" data-i18n-title="pol.14"><span data-i18n="pol.15">Jump r</span></label>
       <input type="range" id="r" min="0.05" max="0.95" step="0.001"><input type="number" id="rNum" min="0.01" max="0.99" step="0.001"></div>
     <div class="btns">
-      <button class="small" data-r="0.5" title="half-way">&frac12;</button>
-      <button class="small" data-r="0.3333333" title="one third">&#8531;</button>
-      <button class="small" data-r="0.6666667" title="two thirds">&#8532;</button>
-      <button class="small" data-r="0.6180340" title="golden ratio">0.618</button>
-      <button class="small" id="btnTouch" title="r at which neighbouring copies just touch (for this n)">Touch</button>
+      <button class="small" data-r="0.5" title="half-way" data-i18n-title="pol.16">&frac12;</button>
+      <button class="small" data-r="0.3333333" title="one third" data-i18n-title="pol.17">&#8531;</button>
+      <button class="small" data-r="0.6666667" title="two thirds" data-i18n-title="pol.18">&#8532;</button>
+      <button class="small" data-r="0.6180340" title="golden ratio" data-i18n-title="pol.19">0.618</button>
+      <button class="small" id="btnTouch" title="r at which neighbouring copies just touch (for this n)" data-i18n-title="pol.20" data-i18n="pol.21">Touch</button>
     </div>
-    <div class="row"><label for="rot" title="Rotate the polygon">Rotation</label>
+    <div class="row"><label for="rot" title="Rotate the polygon" data-i18n-title="pol.22"><span data-i18n="pol.23">Rotation</span></label>
       <input type="range" id="rot" min="0" max="360" step="1"><input type="number" id="rotNum" min="0" max="360" step="1"></div>
     <div class="checks">
-      <label title="Add the midpoint of every side as a target"><input type="checkbox" id="mid"> side midpoints</label>
-      <label title="Add the centre of the polygon as a target"><input type="checkbox" id="cen"> centre</label>
+      <label title="Add the midpoint of every side as a target" data-i18n-title="pol.24"><input type="checkbox" id="mid"> <span data-i18n="pol.25">side midpoints</span></label>
+      <label title="Add the centre of the polygon as a target" data-i18n-title="pol.26"><input type="checkbox" id="cen"> <span data-i18n="pol.27">centre</span></label>
     </div>
 
-    <h3>Restriction rule</h3>
-    <div class="hint">Forbid these vertices relative to the previously chosen one (vertices are numbered counter-clockwise from the top):</div>
+    <h3 data-i18n="pol.28">Restriction rule</h3>
+    <div class="hint" data-i18n="pol.29">Forbid these vertices relative to the previously chosen one (vertices are numbered counter-clockwise from the top):</div>
     <div class="checks" id="rules"></div>
-    <div class="warn" id="ruleWarn" hidden>These rules forbid every vertex after some vertex, so the rule is ignored there.</div>
+    <div class="warn" id="ruleWarn" hidden data-i18n="pol.30">These rules forbid every vertex after some vertex, so the rule is ignored there.</div>
 
-    <h3>Display</h3>
-    <div class="row"><label for="points" title="How many jumps to compute">Points</label>
+    <h3 data-i18n="pol.31">Display</h3>
+    <div class="row"><label for="points" title="How many jumps to compute" data-i18n-title="pol.32"><span data-i18n="pol.33">Points</span></label>
       <select id="points">
-        <option value="1000000">1 million</option>
-        <option value="5000000" selected>5 million</option>
-        <option value="20000000">20 million</option>
+        <option value="1000000" data-i18n="pol.34">1 million</option>
+        <option value="5000000" selected data-i18n="pol.35">5 million</option>
+        <option value="20000000" data-i18n="pol.36">20 million</option>
       </select></div>
-    <div class="row"><label for="color" title="What the colour means">Colour by</label>
+    <div class="row"><label for="color" title="What the colour means" data-i18n-title="pol.37"><span data-i18n="pol.38">Colour by</span></label>
       <select id="color">
-        <option value="density">density</option>
-        <option value="last">last vertex chosen</option>
-        <option value="two">vertex two steps back</option>
+        <option value="density" data-i18n="pol.39">density</option>
+        <option value="last" data-i18n="pol.40">last vertex chosen</option>
+        <option value="two" data-i18n="pol.41">vertex two steps back</option>
       </select></div>
-    <div class="row"><label for="cmap">Colour map</label><select id="cmap"></select></div>
-    <div class="row"><label for="gamma" title="Below 1 brightens faint areas">Gamma</label>
+    <div class="row"><label for="cmap"><span data-i18n="pol.42">Colour map</span></label><select id="cmap"></select></div>
+    <div class="row"><label for="gamma" title="Below 1 brightens faint areas" data-i18n-title="pol.43"><span data-i18n="pol.44">Gamma</span></label>
       <input type="range" id="gamma" min="0.3" max="2" step="0.05" value="1"></div>
-    <div class="row"><label for="bright">Brightness</label>
+    <div class="row"><label for="bright"><span data-i18n="pol.45">Brightness</span></label>
       <input type="range" id="bright" min="0.5" max="3" step="0.05" value="1.2"></div>
 
     <div id="facts"></div>
-    <div class="btns"><button class="small primary" id="btnToIfs" title="Write this game as a table of affine maps and open it in the IFS lab">View as IFS &rarr;</button></div>
+    <div class="btns"><button class="small primary" id="btnToIfs" title="Write this game as a table of affine maps and open it in the IFS lab" data-i18n-title="pol.46" data-i18n="pol.47">View as IFS &rarr;</button></div>
   </aside>
 
   <div class="stage">
     <div class="toolbar">
       <div class="seg">
-        <button id="modeFractal" class="active">Fractal</button>
-        <button id="modeStep">Step-by-step</button>
+        <button id="modeFractal" class="active" data-i18n="pol.48">Fractal</button>
+        <button id="modeStep" data-i18n="pol.49">Step-by-step</button>
       </div>
       <span id="stepTools" hidden>
-        <button class="small" id="stepPlay">&#9654; Play</button>
-        <button class="small" id="stepOne" title="One jump">Step</button>
-        <button class="small" id="stepTen" title="Ten jumps">+10</button>
-        <button class="small" id="stepReset">Reset</button>
-        <select id="stepSpeed" title="Jumps per second">
+        <button class="small" id="stepPlay" data-i18n="btn.play">&#9654; Play</button>
+        <button class="small" id="stepOne" title="One jump" data-i18n-title="pol.51" data-i18n="pol.52">Step</button>
+        <button class="small" id="stepTen" title="Ten jumps" data-i18n-title="pol.53">+10</button>
+        <button class="small" id="stepReset" data-i18n="pol.54">Reset</button>
+        <select id="stepSpeed" title="Jumps per second" data-i18n-title="pol.55">
           <option value="1">1 / s</option><option value="3" selected>3 / s</option><option value="10">10 / s</option>
           <option value="50">50 / s</option><option value="300">300 / s</option><option value="2000">2000 / s</option>
         </select>
-        <label class="inl" title="Show vertex discs, polygon outline and the last jump. Switch off for a clean picture (also for Save PNG)."><input type="checkbox" id="smarks" checked> Show marks</label>
+        <label class="inl" title="Show vertex discs, polygon outline and the last jump. Switch off for a clean picture (also for Save PNG)." data-i18n-title="pol.56"><input type="checkbox" id="smarks" checked> <span data-i18n="pol.57">Show marks</span></label>
       </span>
       <span class="spacer"></span>
-      <button class="small" id="btnReset" title="Reset zoom and position">Reset view</button>
-      <button class="small" id="btnPng" title="Download the picture as PNG">Save PNG</button>
+      <button class="small" id="btnReset" title="Reset zoom and position" data-i18n-title="pol.58" data-i18n="pol.59">Reset view</button>
+      <button class="small" id="btnPng" title="Download the picture as PNG" data-i18n-title="pol.60" data-i18n="pol.61">Save PNG</button>
     </div>
     <canvas id="canvas" width="800" height="800"></canvas>
     <div id="status"></div>
@@ -252,84 +253,87 @@
 <!-- ======================= IFS LAB ======================= -->
 <section id="view-ifs" hidden>
   <aside class="panel wide">
-    <h3>Preset</h3>
-    <div class="row"><select id="ipreset" title="Choose a ready-made example"></select></div>
+    <h3 data-i18n="ifs.1">Preset</h3>
+    <div class="row"><select id="ipreset" title="Choose a ready-made example" data-i18n-title="ifs.2"></select></div>
     <div id="ipresetDesc"></div>
     <div class="btns">
-      <button class="small" id="iSave" title="Save the current maps as your own preset">Save as...</button>
-      <button class="small" id="iDelete" title="Delete this preset of yours">Delete</button>
-      <button class="small" id="iExport" title="Download your presets as a JSON file">Export</button>
-      <button class="small" id="iImport" title="Load presets from a JSON file">Import</button>
+      <button class="small" id="iSave" title="Save the current maps as your own preset" data-i18n-title="ifs.3" data-i18n="ifs.4">Save as...</button>
+      <button class="small" id="iDelete" title="Delete this preset of yours" data-i18n-title="ifs.5" data-i18n="ifs.6">Delete</button>
+      <button class="small" id="iExport" title="Download your presets as a JSON file" data-i18n-title="ifs.7" data-i18n="ifs.8">Export</button>
+      <button class="small" id="iImport" title="Load presets from a JSON file" data-i18n-title="ifs.9" data-i18n="ifs.10">Import</button>
       <input type="file" id="iFile" accept=".json,application/json" hidden>
     </div>
 
-    <h3>Affine maps</h3>
-    <div class="hint">Every step one map is chosen with probability p and applied:<br>
+    <h3 data-i18n="ifs.11">Affine maps</h3>
+    <div class="hint" data-i18n="ifs.12">Every step one map is chosen with probability p and applied:<br>
       x&prime; = a&middot;x + b&middot;y + e &nbsp;&nbsp; y&prime; = c&middot;x + d&middot;y + f</div>
     <table class="maps">
-      <thead><tr><th>#</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th title="probability">p</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>f</th><th title="probability" data-i18n-title="ifs.13">p</th><th></th></tr></thead>
       <tbody id="mapBody"></tbody>
     </table>
     <div class="btns">
-      <button class="small" id="addMap">+ Add map</button>
-      <label class="inl" title="Probability proportional to the area scaling |a*d - b*c| of each map"><input type="checkbox" id="iauto"> automatic probabilities</label>
+      <button class="small" id="addMap" data-i18n="ifs.14">+ Add map</button>
+      <label class="inl" title="Probability proportional to the area scaling |a*d - b*c| of each map" data-i18n-title="ifs.15"><input type="checkbox" id="iauto"> <span data-i18n="ifs.16">automatic probabilities</span></label>
     </div>
     <div class="warn" id="iWarn" hidden></div>
     <div id="ifacts"></div>
 
-    <h3>Display</h3>
-    <div class="row"><label for="ipoints" title="How many jumps to compute">Points</label>
+    <h3 data-i18n="ifs.17">Display</h3>
+    <div class="row"><label for="ipoints" title="How many jumps to compute" data-i18n-title="ifs.18"><span data-i18n="ifs.19">Points</span></label>
       <select id="ipoints">
-        <option value="1000000">1 million</option>
-        <option value="5000000" selected>5 million</option>
-        <option value="20000000">20 million</option>
+        <option value="1000000" data-i18n="ifs.20">1 million</option>
+        <option value="5000000" selected data-i18n="ifs.21">5 million</option>
+        <option value="20000000" data-i18n="ifs.22">20 million</option>
       </select></div>
-    <div class="row"><label for="icolor" title="What the colour means">Colour by</label>
+    <div class="row"><label for="icolor" title="What the colour means" data-i18n-title="ifs.23"><span data-i18n="ifs.24">Colour by</span></label>
       <select id="icolor">
-        <option value="density">density</option>
-        <option value="last" selected>last map used</option>
-        <option value="two">map used two steps back</option>
+        <option value="density" data-i18n="ifs.25">density</option>
+        <option value="last" selected data-i18n="ifs.26">last map used</option>
+        <option value="two" data-i18n="ifs.27">map used two steps back</option>
       </select></div>
-    <div class="row"><label for="icmap">Colour map</label><select id="icmap"></select></div>
-    <div class="row"><label for="igamma" title="Below 1 brightens faint areas">Gamma</label>
+    <div class="row"><label for="icmap"><span data-i18n="ifs.28">Colour map</span></label><select id="icmap"></select></div>
+    <div class="row"><label for="igamma" title="Below 1 brightens faint areas" data-i18n-title="ifs.29"><span data-i18n="ifs.30">Gamma</span></label>
       <input type="range" id="igamma" min="0.3" max="2" step="0.05" value="1"></div>
-    <div class="row"><label for="ibright">Brightness</label>
+    <div class="row"><label for="ibright"><span data-i18n="ifs.31">Brightness</span></label>
       <input type="range" id="ibright" min="0.5" max="3" step="0.05" value="1.2"></div>
   </aside>
 
   <div class="stage">
     <div class="toolbar">
       <div class="seg">
-        <button id="imodeFractal" class="active">Fractal</button>
-        <button id="imodeStep">Step-by-step</button>
+        <button id="imodeFractal" class="active" data-i18n="ifs.32">Fractal</button>
+        <button id="imodeStep" data-i18n="ifs.33">Step-by-step</button>
       </div>
       <span id="istepTools" hidden>
-        <button class="small" id="istepPlay">&#9654; Play</button>
-        <button class="small" id="istepOne" title="One jump">Step</button>
-        <button class="small" id="istepTen" title="Ten jumps">+10</button>
-        <button class="small" id="istepReset" title="Start again from the start point">Reset</button>
-        <select id="istepSpeed" title="Jumps per second">
+        <button class="small" id="istepPlay" data-i18n="btn.play">&#9654; Play</button>
+        <button class="small" id="istepOne" title="One jump" data-i18n-title="ifs.35" data-i18n="ifs.36">Step</button>
+        <button class="small" id="istepTen" title="Ten jumps" data-i18n-title="ifs.37">+10</button>
+        <button class="small" id="istepReset" title="Start again from the start point" data-i18n-title="ifs.38" data-i18n="ifs.39">Reset</button>
+        <select id="istepSpeed" title="Jumps per second" data-i18n-title="ifs.40">
           <option value="1">1 / s</option><option value="3" selected>3 / s</option><option value="10">10 / s</option>
           <option value="50">50 / s</option><option value="300">300 / s</option><option value="2000">2000 / s</option>
         </select>
-        <label class="inl" title="The point where the walk starts. Any start works: the first jumps bring it onto the picture.">start x <input type="number" id="istartX" value="0" step="0.5" class="mini"></label>
+        <label class="inl" title="The point where the walk starts. Any start works: the first jumps bring it onto the picture." data-i18n-title="ifs.41"><span data-i18n="ifs.42">start x</span> <input type="number" id="istartX" value="0" step="0.5" class="mini"></label>
         <label class="inl">y <input type="number" id="istartY" value="0" step="0.5" class="mini"></label>
-        <label class="inl" title="Show P0, P1... labels, the start ring, the last jump and the axes. Switch off for a clean picture (also for Save PNG)."><input type="checkbox" id="imarks" checked> Show marks</label>
+        <label class="inl" title="Show P0, P1... labels, the start ring, the last jump and the axes. Switch off for a clean picture (also for Save PNG)." data-i18n-title="ifs.43"><input type="checkbox" id="imarks" checked> <span data-i18n="ifs.44">Show marks</span></label>
       </span>
-      <label class="inl" title="Draw the bounding box of the picture and its image under every map"><input type="checkbox" id="ishow" checked> Show maps</label>
+      <label class="inl" title="Draw the bounding box of the picture and its image under every map" data-i18n-title="ifs.45"><input type="checkbox" id="ishow" checked> <span data-i18n="ifs.46">Show maps</span></label>
       <span class="spacer"></span>
-      <button class="small" id="iReset" title="Reset zoom and position">Reset view</button>
-      <button class="small" id="iPng" title="Download the picture as PNG">Save PNG</button>
+      <button class="small" id="iReset" title="Reset zoom and position" data-i18n-title="ifs.47" data-i18n="ifs.48">Reset view</button>
+      <button class="small" id="iPng" title="Download the picture as PNG" data-i18n-title="ifs.49" data-i18n="ifs.50">Save PNG</button>
     </div>
     <canvas id="icanvas" width="800" height="800"></canvas>
     <div id="istatus"></div>
-    <div class="hint" id="ihint">Drag a box to move it. Drag its <b style="color:#ff6b6b">red</b> corner to change where the x direction goes, its
+    <div class="hint" id="ihint" data-i18n="ifs.51">Drag a box to move it. Drag its <b style="color:#ff6b6b">red</b> corner to change where the x direction goes, its
       <b style="color:#5ec962">green</b> corner for the y direction, and its <b>white</b> corner to rotate and scale it. The table follows.</div>
     <pre id="ilog" hidden></pre>
   </div>
 </section>
 
-<footer>Chaos Game Lab &middot; MIT License &middot; &copy; 2026 István Szatmári</footer>
+<footer data-i18n="footer">Chaos Game Lab &middot; MIT License &middot; &copy; 2026 István Szatmári</footer>
+<script src="js/i18n.js"></script>
+<script src="js/lang-en.js"></script>
+<script src="js/lang-hu.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/render.js"></script>
 <script src="js/presets.js"></script>

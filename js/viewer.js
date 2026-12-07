@@ -113,7 +113,7 @@ var Viewer = (function () {
     this.currentJob = job;
     this._ensureWorker();
     if (this.worker) this.worker.postMessage(job); else this._runLocal(job);
-    if (this.status) this.status.textContent = 'Computing...';
+    if (this.status) this.status.textContent = I18n.t('status.computing');
   };
   P.schedule = function () {
     var self = this;
@@ -130,11 +130,18 @@ var Viewer = (function () {
     if (f.id !== this.jobId) return;
     this.buf = { dens: f.dens, hue: f.hue, mode: this.currentJob.mode };
     this.redraw();
+    this._lastF = f;
+    this.refreshStatus();
+  };
+
+  // The progress line under the picture (also called after a language change).
+  P.refreshStatus = function () {
+    var f = this._lastF, tr = I18n.t;
+    if (!f || !this.status) return;
     var zoom = this.view.sc / this.home.sc;
-    if (this.status) this.status.textContent = (f.done / 1e6).toFixed(1) + ' M of ' + (this.points / 1e6) + ' M points' +
-      (f.last ? ' (done)' : '...') + ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) +
-      (f.words > 1 ? ' · deep zoom: ' + f.words + ' parts' : '') +
-      (f.limited ? ' · detail limited at this depth' : '') + ' · wheel = zoom, drag = move';
+    this.status.textContent = tr('status.line', { done: I18n.num(f.done / 1e6, 1), total: this.points / 1e6, state: f.last ? tr('status.done') : '...',
+        zoom: I18n.num(zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) }) +
+      (f.words > 1 ? tr('status.deep', { n: f.words }) : '') + (f.limited ? tr('status.limited') : '') + tr('status.mouse');
   };
 
   P.redraw = function () {

@@ -5,6 +5,7 @@
   'use strict';
 
   var $ = function (s) { return document.querySelector(s); };
+  var tr = I18n.t;
   var W = 800, H = 800, SC0 = W / 2 / 1.15;
   var canvas = $('#canvas'), ctx = canvas.getContext('2d');
   var DEFAULTS = { n: 3, r: 0.5, rotation: 0, midpoints: false, center: false, forbid: [] };
@@ -26,20 +27,26 @@
 
   function persistUser() {
     try { localStorage.setItem(USER_KEY, JSON.stringify(userPresets)); }
-    catch (e) { setStatus('This browser blocks saving. Use Export to keep your presets.'); }
+    catch (e) { setStatus(tr('preset.saveFail')); }
   }
   function allPresets() { return PRESETS.concat(userPresets.map(function (u) { u.group = 'My presets'; u.user = true; return u; })); }
   function findPreset(id) { return allPresets().filter(function (p) { return p.id === id; })[0]; }
 
   function fillPresetSelect() {
     var sel = $('#preset'), groups = {}, order = [];
-    sel.innerHTML = '<option value="">- custom -</option>';
+    sel.innerHTML = '<option value="">' + tr('preset.custom') + '</option>';
     allPresets().forEach(function (p) {
-      if (!groups[p.group]) { groups[p.group] = document.createElement('optgroup'); groups[p.group].label = p.group; order.push(p.group); }
-      var o = document.createElement('option'); o.value = p.id; o.textContent = p.name; groups[p.group].appendChild(o);
+      if (!groups[p.group]) { groups[p.group] = document.createElement('optgroup'); groups[p.group].label = I18n.groupName(p.group); order.push(p.group); }
+      var o = document.createElement('option'); o.value = p.id; o.textContent = I18n.presetName(p); groups[p.group].appendChild(o);
     });
     order.forEach(function (g) { sel.appendChild(groups[g]); });
     sel.value = currentId || '';
+  }
+
+  // The line of text under the preset menu: the preset's description, or "Custom settings.".
+  function showDesc() {
+    var pr = currentId && findPreset(currentId);
+    $('#presetDesc').textContent = pr ? I18n.presetDesc(pr) : tr('preset.customDesc');
   }
 
   // Check and clean a parameter object (used for imports).
@@ -58,7 +65,7 @@
     currentId = pr.id;
     syncControls();
     fillPresetSelect();
-    $('#presetDesc').textContent = pr.desc || '';
+    showDesc();
     update();
   }
 
@@ -70,8 +77,8 @@
       cb.type = 'checkbox'; cb.dataset.k = k; cb.checked = params.forbid.indexOf(k) >= 0;
       cb.addEventListener('change', onRuleChange);
       lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(' ' + (k === 0 ? 'same' : '+' + k)));
-      lab.title = k === 0 ? 'The previous vertex again' : 'The vertex ' + k + ' place(s) counter-clockwise after the previous one';
+      lab.appendChild(document.createTextNode(' ' + (k === 0 ? tr('rule.same') : '+' + k)));
+      lab.title = k === 0 ? tr('rule.titleSame') : tr('rule.titleK', { k: k });
       box.appendChild(lab);
     }
   }
@@ -86,7 +93,7 @@
   }
 
   function userChanged() {
-    currentId = null; $('#preset').value = ''; $('#presetDesc').textContent = 'Custom settings.';
+    currentId = null; $('#preset').value = ''; showDesc();
     update();
   }
 
@@ -131,10 +138,10 @@
 
   function updateFacts() {
     var a = Chaos.analyze(params), d;
-    if (a.hasRules) d = 'Dimension: not shown (the rule changes how many copies appear).';
-    else if (a.dimension >= 1.9995) d = 'Copies overlap or tile the area, so the shape is filled (D = 2).';
-    else d = 'Similarity dimension ln m / ln(1/s) = <b>' + a.dimension.toFixed(3) + '</b> <span title="exact when the copies do not overlap">(if copies do not overlap)</span>';
-    $('#facts').innerHTML = 'Targets m = <b>' + a.total + '</b> &middot; copy scale s = 1 &minus; r = <b>' + a.scale.toFixed(3) + '</b><br>' + d;
+    if (a.hasRules) d = tr('facts.noDim');
+    else if (a.dimension >= 1.9995) d = tr('facts.filled');
+    else d = tr('facts.dim', { d: I18n.num(a.dimension, 3) });
+    $('#facts').innerHTML = tr('facts.targets', { m: a.total, s: I18n.num(a.scale, 3), d: d });
     $('#ruleWarn').hidden = !a.dead;
   }
 
@@ -182,7 +189,7 @@
     currentJob = job;
     ensureWorker();
     if (worker) worker.postMessage(job); else runLocal(job);
-    setStatus('Computing...');
+    setStatus(tr('status.computing'));
   }
 
   function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderFractal, 30); }
@@ -191,13 +198,18 @@
     if (f.id !== jobId || mode !== 'fractal') return;
     buf = { dens: f.dens, hue: f.hue, mode: currentJob.mode };
     redraw();
-    var zoom = view.sc / SC0;
-    setStatus((f.done / 1e6).toFixed(1) + ' M of ' + (ui.points / 1e6) + ' M points' + (f.last ? ' (done)' : '...') +
-              ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) +
-              (f.words > 1 ? ' · deep zoom: ' + f.words + ' parts' : '') +
-              (f.limited ? ' · detail limited at this depth' : '') +
-              (params.forbid.length && zoom > 30 ? ' · (deep zoom needs no restriction rules)' : '') +
-              ' · wheel = zoom, drag = move');
+    lastFrame = f;
+    showFrameStatus();
+  }
+  var lastFrame = null;
+  function showFrameStatus() {
+    var f = lastFrame, zoom = view.sc / SC0;
+    if (!f) return;
+    setStatus(tr('status.line', { done: I18n.num(f.done / 1e6, 1), total: ui.points / 1e6, state: f.last ? tr('status.done') : '...',
+                                   zoom: I18n.num(zoom < 10 ? zoom.toFixed(1) : zoom < 1e5 ? Math.round(zoom) : zoom.toExponential(1)) }) +
+              (f.words > 1 ? tr('status.deep', { n: f.words }) : '') +
+              (f.limited ? tr('status.limited') : '') +
+              (params.forbid.length && zoom > 30 ? tr('status.needNoRules') : '') + tr('status.mouse'));
   }
 
   function redraw() {
@@ -282,11 +294,10 @@
     }
     }
     var count = step.pts.length / 3;
-    setStatus(L ? 'Jump ' + count + ': picked target ' + L.j + ' and moved ' + Math.round(params.r * 1000) / 10 + '% of the way towards it.'
-                : 'Press Step or Play. The start point is arbitrary; the first jumps just bring it into the pattern.');
+    setStatus(L ? tr('step.jump', { n: count, j: L.j, pct: I18n.num(Math.round(params.r * 1000) / 10) }) : tr('step.hint'));
   }
 
-  function stepStop() { step.playing = false; $('#stepPlay').innerHTML = '&#9654; Play'; }
+  function stepStop() { step.playing = false; $('#stepPlay').innerHTML = tr('btn.play'); }
   function tick(now) {
     if (!step.playing) return;
     step.acc += (now - step.t0) / 1000 * (+$('#stepSpeed').value); step.t0 = now;
@@ -297,7 +308,7 @@
   }
   $('#stepPlay').addEventListener('click', function () {
     if (step.playing) { stepStop(); return; }
-    step.playing = true; step.acc = 0; step.t0 = performance.now(); this.innerHTML = '&#10074;&#10074; Pause';
+    step.playing = true; step.acc = 0; step.t0 = performance.now(); this.innerHTML = tr('btn.pause');
     requestAnimationFrame(tick);
   });
   $('#stepOne').addEventListener('click', function () { stepStop(); stepOnce(1); });
@@ -352,21 +363,21 @@
 
   // ---------------------------------------------------------------- my presets: save / delete / export / import
   $('#btnSave').addEventListener('click', function () {
-    var name = prompt('Name for your preset:', '');
+    var name = prompt(tr('preset.askName'), '');
     if (!name || !name.trim()) return;
-    var pr = { id: 'user-' + Date.now(), name: name.trim(), desc: 'My own preset.', color: ui.color, params: clone(params) };
+    var pr = { id: 'user-' + Date.now(), name: name.trim(), desc: '', color: ui.color, params: clone(params) };
     userPresets.push(pr); persistUser(); currentId = pr.id; fillPresetSelect();
-    $('#presetDesc').textContent = pr.desc;
+    showDesc();
   });
   $('#btnDelete').addEventListener('click', function () {
     var pr = findPreset(currentId);
-    if (!pr || !pr.user) { alert('Only your own presets can be deleted.'); return; }
-    if (!confirm('Delete preset "' + pr.name + '"?')) return;
+    if (!pr || !pr.user) { alert(tr('preset.onlyOwn')); return; }
+    if (!confirm(tr('preset.confirmDelete', { name: pr.name }))) return;
     userPresets = userPresets.filter(function (u) { return u.id !== pr.id; });
-    persistUser(); currentId = null; fillPresetSelect(); $('#presetDesc').textContent = 'Custom settings.';
+    persistUser(); currentId = null; fillPresetSelect(); showDesc();
   });
   $('#btnExport').addEventListener('click', function () {
-    if (!userPresets.length) { alert('You have no saved presets yet. Use "Save as..." first.'); return; }
+    if (!userPresets.length) { alert(tr('preset.none')); return; }
     var blob = new Blob([JSON.stringify({ app: 'chaos-game-lab', presets: userPresets }, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob); download(url, 'my-chaos-presets.json'); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   });
@@ -381,22 +392,22 @@
         (list || []).forEach(function (u, i) {
           var p = sanitize(u && u.params);
           if (!p || typeof u.name !== 'string') return;
-          userPresets.push({ id: 'user-' + Date.now() + '-' + i, name: u.name.slice(0, 60), desc: String(u.desc || 'Imported preset.').slice(0, 200),
+          userPresets.push({ id: 'user-' + Date.now() + '-' + i, name: u.name.slice(0, 60), desc: String(u.desc || '').slice(0, 200),
                              color: ['density', 'last', 'two'].indexOf(u.color) >= 0 ? u.color : 'last', params: p });
           added++;
         });
-        persistUser(); fillPresetSelect(); setStatus('Imported ' + added + ' preset(s).');
-      } catch (e) { alert('This file is not a valid preset file.'); }
+        persistUser(); fillPresetSelect(); setStatus(tr('preset.imported', { n: added }));
+      } catch (e) { alert(tr('preset.badFile')); }
     };
     rd.readAsText(file);
   });
 
   // Write the current polygon game as a table of affine maps and open it in the IFS lab.
   $('#btnToIfs').addEventListener('click', function () {
-    if (params.forbid.length) { alert('An IFS cannot express restriction rules (they depend on the previous choice). Untick the rules first.'); return; }
-    var t = Chaos.buildTargets(params), maps = [];
-    for (var i = 0; i < t.total; i++) maps.push([1 - params.r, 0, 0, 1 - params.r, params.r * t.xs[i], params.r * t.ys[i], 1 / t.total]);
-    window.IfsLab.load(maps, 'From the polygon game: every map shrinks by 1 - r = ' + (1 - params.r).toFixed(3) + ' towards one target.', ui.color === 'density' ? 'last' : ui.color);
+    if (params.forbid.length) { alert(tr('toifs.refused')); return; }
+    var tg = Chaos.buildTargets(params), maps = [], s = 1 - params.r;
+    for (var i = 0; i < tg.total; i++) maps.push([s, 0, 0, s, params.r * tg.xs[i], params.r * tg.ys[i], 1 / tg.total]);
+    window.IfsLab.load(maps, function () { return tr('toifs.desc', { s: I18n.num(s, 3) }); }, ui.color === 'density' ? 'last' : ui.color);
     switchTab('ifs');
   });
 
@@ -418,6 +429,14 @@
   window.App = { switchTab: switchTab };
 
   // ---------------------------------------------------------------- start
+  // Language change: rebuild every piece of text that the script (not the HTML) produces.
+  I18n.onChange(function () {
+    fillPresetSelect(); showDesc(); buildRules(); updateFacts();
+    stepStop();
+    if (mode === 'fractal') showFrameStatus(); else drawStep();
+    Diagrams.build();
+  });
+
   Diagrams.build();
   applyPreset(findPreset('sierpinski'));
 })();

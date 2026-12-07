@@ -7,7 +7,7 @@ It is plain HTML, CSS and JavaScript: no build step, no server, no dependencies.
 
 | Document | Audience | Content |
 |---|---|---|
-| [user-guide.md](user-guide.md) | Students, teachers | How to use the Tutorial, the Polygon lab and the IFS lab; every control explained; saving pictures and presets; troubleshooting |
+| [user-guide.md](user-guide.md) | Students, teachers (English; the app itself is English and Hungarian) | How to use the Tutorial, the Polygon lab and the IFS lab; every control explained; saving pictures and presets; troubleshooting |
 | [architecture.md](architecture.md) | Developers | Constraints and technology stack, module structure, engine algorithms, Web Worker protocol, rendering pipeline, UI modules, data formats, design decisions, known limitations |
 | [development.md](development.md) | Developers | Setting up, running and debugging, coding conventions, testing, git workflow, release and distribution |
 | [extending.md](extending.md) | Developers | Step-by-step recipes (new preset, colour map, colour mode, tutorial section, new tab, new fractal family) and a backlog of ideas |

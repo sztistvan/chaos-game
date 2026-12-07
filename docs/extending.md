@@ -118,7 +118,25 @@ The number of points should scale with the pixel count to keep the same smoothne
 4. Set `viewer.onViewChange` in step mode exactly like `ifslab.js`'s `setMode`.
 5. Delete the old code and run the whole checklist.
 
-## 11. Backlog ideas
+## 11. Texts and languages
+
+**Change or add a visible text.**
+
+- Static HTML: write the English text in `index.html` on an element with `data-i18n="area.N"` (use a new, unused number; for a title use
+  `data-i18n-title`), then add `'area.N': '...'` to `lang-hu.js`. Keep inline tags (`<b>`, `<span class="math">`, entities) identical.
+  A label that contains an `<input>` needs its text in its own `<span data-i18n>`, because the whole `innerHTML` is replaced.
+- Text built in a script: add the key to `lang-en.js` and `lang-hu.js` and use `I18n.t('key', { name: value })`. If the text is shown
+  persistently (status line, facts), make sure the lab's `I18n.onChange` handler rebuilds it.
+- Preset: add `preset.<id>.name`, `preset.<id>.desc` (and `group.<name>` for a new group) to `lang-hu.js`.
+
+**Add a language** (for example German, code `de`):
+
+1. Create `js/lang-de.js` with `I18n.add('de', { ... })`, copying the keys of `lang-hu.js` (a missing key falls back to English).
+2. `i18n.js`: add `'de'` to `LANGS`; in `init()` adapt the browser-language detection if you want it to be chosen automatically; in `num()` set the decimal separator.
+3. `index.html`: load the new script after `lang-hu.js` and add `<button data-lang="de">DE</button>` to the `.lang` box in the header.
+4. The user guide and the Tutorial are separate documents/texts: translate `docs/user-guide.md` into a new file if needed.
+
+## 12. Backlog ideas
 
 | Idea | Notes |
 |---|---|
@@ -130,7 +148,7 @@ The number of points should scale with the pixel count to keep the same smoothne
 | Randomised experiments | "Random preset" button; "perturb the maps" slider |
 | Parameter explanations in the UI | Inline help panels linked to tutorial sections |
 | Automated tests | A `tests/` folder run with `node --test`, plus a Playwright smoke test against `index.html` |
-| Hungarian or other translations | Move UI strings into a dictionary; the tutorial is currently English only by decision |
+| More languages / translated user guide | Section 11; the user guide is available in English only |
 | Tutorial exercises with solutions | A hidden "show solution" section per exercise |
 | Accessibility | Keyboard zoom/pan, text alternatives for pictures, a high-contrast theme |
 | Unify preset UI | A shared preset-manager module for both labs |

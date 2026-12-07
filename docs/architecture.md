@@ -37,6 +37,9 @@ Browser support: current Chrome, Edge, Firefox. Needs `Float32Array`, `Blob`/`UR
 ```
 index.html        page structure + the whole Tutorial text
 css/style.css     one stylesheet for all tabs
+js/i18n.js        language switch: I18n.t(), data-i18n handling, English/Hungarian
+js/lang-en.js     English texts built by the scripts
+js/lang-hu.js     all Hungarian texts (static page, scripts, presets)
 js/engine.js      chaos game + IFS engine, worker entry point
 js/render.js      density buffers -> pixels, colour maps
 js/presets.js     PRESETS (polygon) and IFS_PRESETS
@@ -55,18 +58,20 @@ LICENSE           MIT
 `index.html` loads the scripts in this order. **The order matters** because each file uses globals of the earlier ones.
 
 ```
-engine.js -> render.js -> presets.js -> viewer.js -> diagrams.js -> main.js -> ifslab.js
+i18n.js -> lang-en.js -> lang-hu.js -> engine.js -> render.js -> presets.js -> viewer.js -> diagrams.js -> main.js -> ifslab.js
 ```
 
 | File | Defines (globals) | Uses |
 |---|---|---|
+| `i18n.js` | `I18n` | nothing (reads the DOM when it loads) |
+| `lang-en.js`, `lang-hu.js` | nothing (call `I18n.add`) | `I18n` |
 | `engine.js` | `chaosEngine` (function), `Chaos` (= `chaosEngine()`), `chaosWorkerMain` (function) | nothing |
 | `render.js` | `Render` | nothing |
 | `presets.js` | `PRESETS`, `IFS_PRESETS` | nothing |
-| `viewer.js` | `Viewer` (constructor) | `Chaos`, `Render`, `chaosEngine`, `chaosWorkerMain` |
-| `diagrams.js` | `Diagrams` (`build()`) | `Chaos`, `Render`, `PRESETS`, `IFS_PRESETS` |
+| `viewer.js` | `Viewer` (constructor) | `Chaos`, `Render`, `I18n`, `chaosEngine`, `chaosWorkerMain` |
+| `diagrams.js` | `Diagrams` (`build()`) | `Chaos`, `Render`, `I18n`, `PRESETS`, `IFS_PRESETS` |
 | `main.js` | `window.App = { switchTab }` | `Chaos`, `Render`, `PRESETS`, `Diagrams`; calls `window.IfsLab` at click time |
-| `ifslab.js` | `window.IfsLab = { load }` | `Chaos`, `Render`, `IFS_PRESETS`, `Viewer`, `App` |
+| `ifslab.js` | `window.IfsLab = { load }` | `Chaos`, `Render`, `I18n`, `IFS_PRESETS`, `Viewer`, `App`; its last line calls `I18n.start()` |
 
 `main.js` and `ifslab.js` are wrapped in an IIFE and keep their state private; only `App` and `IfsLab` are exported.
 
@@ -350,6 +355,36 @@ The Tutorial is static HTML in `<section id="view-tutorial">`. Dynamic content i
 Thumbnails are 380 x 380 canvases (shown at 190 px) rendered synchronously on the main thread with the same engine and renderer
 (`drawDensity`, `drawIfs`). Start-up therefore does several hundred thousand iterations per thumbnail; this is imperceptible on
 current machines.
+
+## 9a. Languages (`js/i18n.js`, `js/lang-*.js`)
+
+The app is bilingual (English default, Hungarian) with a switch in the header (`EN | HU`, `[data-lang]` buttons). The choice is stored in
+`localStorage` (`chaosgame.lang`); the first visit uses the browser language (`hu*` gives Hungarian, anything else English).
+Everything works from `file://`: the dictionaries are plain scripts, not JSON files.
+
+Three kinds of text, three mechanisms:
+
+| Text | Mechanism | Where the English / Hungarian text lives |
+|---|---|---|
+| Static page (Tutorial, labels, buttons, tooltips) | `data-i18n="key"` replaces the element's `innerHTML`; `data-i18n-title="key"` replaces its `title` | English: **in `index.html` itself** (read once by `I18n.init()` and stored as the English dictionary). Hungarian: `lang-hu.js` |
+| Text built by the scripts (status lines, messages, facts, diagram captions) | `I18n.t('key', {name: value})` with `{name}` placeholders | `lang-en.js` and `lang-hu.js` |
+| Preset data (names, descriptions, group names) | `I18n.presetName(p)`, `presetDesc(p)`, `groupName(g)`; fall back to the English data | Hungarian only, in `lang-hu.js` as `preset.<id>.name`, `preset.<id>.desc`, `group.<group>` |
+
+Keys of the static page are numbered per area (`tut.N`, `pol.N`, `ifs.N`, plus `footer` and `btn.play`); the number has no meaning, only
+uniqueness does. A missing Hungarian key falls back to English, then to the key itself. `I18n.missing('hu')` in the browser console lists
+the keys that have no Hungarian text (presets are not covered; compare `preset.<id>.*` by hand).
+
+Flow of a language change (`I18n.setLang`): store the choice, set `<html lang>`, mark the active button, re-apply all `data-i18n` elements,
+then call every function registered with `I18n.onChange`. Each lab registers one that rebuilds what the HTML mechanism cannot reach: the preset
+menu and description (`fillPresetSelect`/`fillSelect` + `showDesc`), the rule check boxes, the facts box, the table's button titles, the status
+line (the last frame is kept: `lastFrame`, `Viewer._lastF`), the step-mode text and log, and the play button. The Polygon lab also calls
+`Diagrams.build()` again (it clears every diagram host first, so it can run repeatedly). `I18n.start()` runs the same sequence once at start-up.
+
+Notes: numbers in generated text go through `I18n.num(x, digits)` (decimal comma in Hungarian); the input boxes use the browser's own format.
+The IFS lab step log stores raw numbers (`{n, j, fx, fy, x, y}`) and formats them when drawn, so it can be shown in either language. A game
+sent from the Polygon lab to the IFS lab carries its description as a function (`IfsLab.load(maps, descFn, colour)`) for the same reason.
+User presets keep an empty `desc` when the user gave none; `presetDesc` then shows the translated "My own preset." Names the user typed
+are never translated.
 
 ## 10. Data formats
 
