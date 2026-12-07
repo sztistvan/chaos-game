@@ -108,3 +108,10 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px
 .lang { margin-left: auto; display: flex; gap: 4px; }
 .lang button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
 .lang button.active { color: var(--text); border-color: var(--accent); }
+
+table.maps td.act { white-space: nowrap; text-align: right; }
+table.maps td.act button { padding: 3px 6px; }
+table.maps button.tog { margin-right: 3px; }
+table.maps tr.off input { opacity: .4; }
+table.maps tr.off .sw { opacity: .35; }
+table.maps tr.off td.idx { opacity: .5; }

@@ -150,6 +150,11 @@ y' = c*x + d*y + f
 
 - Each row is one map; edit any number directly. The picture updates immediately.
 - **+ Add map** adds a row (up to 12). The **x** button at the end of a row removes it (at least one map must remain).
+- The round button (**&#9679;**) next to the x **switches a map off and on** without deleting it. A switched-off map (hollow button, dimmed row) stays
+  in the table with all its numbers but is left out of the picture, so you can see what it contributes: switch it off, look, switch it on again.
+  The other maps keep their colours and the probabilities of the remaining maps are rescaled. In the Show maps overlay a switched-off map is a faint
+  dashed outline without grips; in step-by-step mode it is never chosen. The facts box says how many maps are off, and a warning appears if all of
+  them are. The switch is saved with your presets.
 - The coloured dot in front of a row is the colour of that map in the picture.
 - **automatic probabilities**: the probabilities are computed as `p proportional to |a*d - b*c|` (the area scaling of each map).
   The p column is locked and shows the computed values. A map with zero area (like the fern's stem) still gets 1 % of the weight.
@@ -226,7 +231,8 @@ Browsers save the file in the usual download folder.
 3. Colour by *vertex two steps back* to see the structure inside each copy.
 4. Zoom deep into any picture with the mouse wheel; if it looks the same, it is self-similar. (The IFS lab and restriction-free polygon games zoom
    into the real fractal, so detail stays sharp; games with restriction rules just get grainy: choose *20 million* points.)
-5. In the IFS lab open the fern with **Show maps** on and change a single number to see what it controls.
+5. In the IFS lab open the fern and switch its maps off one at a time with the round button: you see which part of the plant each map draws.
+   Then switch **Show maps** on and change a single number to see what it controls.
    Better still, drag a box by its green corner and watch the numbers b and d change.
 6. Set an **a** value to 1.1 and read the warning.
 7. In the Polygon lab, set up a game and click **View as IFS**: the polygon game *is* an IFS.

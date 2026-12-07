@@ -121,8 +121,12 @@ function chaosEngine() {
     let acc = 0;
     for (let i = 0; i < k; i++) { acc += m[i].p; cum[i] = acc; }
     function col(key) { return Float64Array.from(m.map(function (q) { return Number(q[key]) || 0; })); }
+    // Colour class value of every map. A switched-off map is not passed in, but the others keep their colours:
+    // ifs.classes = number of classes (all maps of the table), map.ci = the map's own class index (default: its position).
+    const nc = Math.max(1, (ifs.classes || k) - 1);
+    const cls = Float64Array.from(m.map(function (q, i) { return 0.12 + 0.88 * (q.ci !== undefined ? q.ci : i) / nc; }));
     const st = {
-      kind: 'ifs', k: k, cum: cum, A: col('a'), B: col('b'), C: col('c'), D: col('d'), E: col('e'), F: col('f'),
+      kind: 'ifs', k: k, cum: cum, cls: cls, A: col('a'), B: col('b'), C: col('c'), D: col('d'), E: col('e'), F: col('f'),
       W: W, H: H, cx: view.cx, cy: view.cy, sc: view.sc,
       dens: new Float32Array(W * H), hue: new Float32Array(W * H),
       mode: colorMode, rng: mulberry32(seed),
@@ -275,7 +279,7 @@ function chaosEngine() {
     const k = s.k, cum = s.cum, A = s.A, B = s.B, C = s.C, D = s.D, E = s.E, F = s.F, rng = s.rng;
     const cw = zw.cum, WA = zw.A, WB = zw.B, WC = zw.C, WD = zw.D, WE = zw.E, WF = zw.F, L0 = zw.L0, L1 = zw.L1, nw = zw.n;
     const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
-    const hw = W / 2, hh = H / 2, denom = Math.max(1, k - 1);
+    const hw = W / 2, hh = H / 2, cls = s.cls;
     let x = s.x, y = s.y, prev = s.prev, prev2 = s.prev2, iter = s.iter;
     for (let n = 0; n < count; n++) {
       const u = rng();
@@ -296,10 +300,10 @@ function chaosEngine() {
         const i = py * W + px;
         dens[i] += 1;
         if (mode === 1) {
-          hue[i] += 0.12 + 0.88 * (L0[lo] >= 0 ? L0[lo] : prev) / denom;
+          hue[i] += cls[L0[lo] >= 0 ? L0[lo] : prev];
         } else if (mode === 2) {
           const c2 = L1[lo] >= 0 ? L1[lo] : (L0[lo] >= 0 ? prev : prev2);
-          hue[i] += 0.12 + 0.88 * c2 / denom;
+          hue[i] += cls[c2];
         }
       }
     }
@@ -309,7 +313,7 @@ function chaosEngine() {
   function simulateIFS(s, count) {
     const k = s.k, cum = s.cum, A = s.A, B = s.B, C = s.C, D = s.D, E = s.E, F = s.F, rng = s.rng;
     const W = s.W, H = s.H, cx = s.cx, cy = s.cy, sc = s.sc, dens = s.dens, hue = s.hue, mode = s.mode;
-    const hw = W / 2, hh = H / 2, denom = Math.max(1, k - 1);
+    const hw = W / 2, hh = H / 2, cls = s.cls;
     let x = s.x, y = s.y, prev = s.prev, prev2 = s.prev2, iter = s.iter;
     for (let n = 0; n < count; n++) {
       const u = rng();
@@ -326,8 +330,8 @@ function chaosEngine() {
         if (px >= 0 && px < W && py >= 0 && py < H) {
           const i = py * W + px;
           dens[i] += 1;
-          if (mode === 1) hue[i] += 0.12 + 0.88 * prev / denom;
-          else if (mode === 2) hue[i] += 0.12 + 0.88 * prev2 / denom;
+          if (mode === 1) hue[i] += cls[prev];
+          else if (mode === 2) hue[i] += cls[prev2];
         }
       }
     }

@@ -46,6 +46,10 @@ I18n.add('en', {
 
   // ---- IFS lab
   'ifs.removeMap': 'Remove this map',
+  'ifs.switchOff': 'Switch this map off (it stays in the table)',
+  'ifs.switchOn': 'Switch this map on',
+  'ifs.noneOn': 'All maps are switched off, so there is nothing to draw.',
+  'ifs.someOff': ' &middot; {k} switched off',
   'ifs.alertMin': 'At least one map is needed.',
   'ifs.alertMax': 'At most 12 maps.',
   'ifs.warn': 'Map {i} is not contractive (largest stretch = {s} ≥ 1): the picture may not settle.',

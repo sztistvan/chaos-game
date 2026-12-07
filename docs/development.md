@@ -96,7 +96,8 @@ Run after every change that touches the engine, renderer or UI. Open the app fro
    IFS lab: drag a box grip (move, red, green, white) and check the table follows and the picture updates on release.
 6. **Step mode (both labs):** Step, +10, Play/Pause, Reset, speed; *Show marks* hides all construction marks; zoom/pan keeps the dots.
    (In the IFS lab the box grips and their hint line are hidden in step mode.)
-7. **IFS lab:** every preset renders; editing a number updates the picture; add/remove map; automatic probabilities locks the p column;
+7. **IFS lab:** switching a map off/on (round button) removes/restores its part of the picture, keeps the other colours, shows the dashed outline and
+   the "switched off" note, and step mode never picks it; every preset renders; editing a number updates the picture; add/remove map; automatic probabilities locks the p column;
    `a = 1.1` shows the warning; *Show maps* overlay matches the maps; step mode shows P0 at the chosen start and the log.
 8. **Bridge:** Polygon lab to *View as IFS* creates the right number of maps; refused with a rule active.
 9. **Presets:** save, delete, export, import (both labs); reload the page and check persistence.

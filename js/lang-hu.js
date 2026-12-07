@@ -70,14 +70,15 @@ I18n.add('hu', {
   'tut.61': 'Építs sajátot: indulj a sárkánytól, adj hozzá egy harmadik leképezést, és mentsd el saját alapbeállításként.',
   'tut.62': 'A páfrány megnyitása &rarr;',
   'tut.63': 'Sokszög-labor',
+  'tut.64': 'Nyisd meg a páfrányt, és kapcsold ki a leképezéseit egyenként a &times; melletti kerek gombbal. A növény melyik részét rajzolja az egyes leképezés?',
 
   // ================= static text: Polygon lab =================
   'pol.1': 'Alapbeállítás',
   'pol.2': 'Válassz egy kész példát',
   'pol.3': 'Az aktuális beállítások mentése saját alapbeállításként',
   'pol.4': 'Mentés másként...',
-  'pol.4': 'Mentés másként...',
   'pol.5': 'Ennek a saját alapbeállításnak a törlése',
+  'pol.6': 'Törlés',
   'pol.7': 'A saját alapbeállításaid letöltése JSON-fájlként',
   'pol.8': 'Exportálás',
   'pol.9': 'Alapbeállítások betöltése JSON-fájlból',
@@ -224,6 +225,10 @@ I18n.add('hu', {
   'toifs.desc': 'A sokszögjátékból: minden leképezés 1 − r = {s} arányban húz össze egy célpont felé.',
 
   'ifs.removeMap': 'Leképezés törlése',
+  'ifs.switchOff': 'A leképezés kikapcsolása (a táblázatban marad)',
+  'ifs.switchOn': 'A leképezés bekapcsolása',
+  'ifs.noneOn': 'Minden leképezés ki van kapcsolva, ezért nincs mit kirajzolni.',
+  'ifs.someOff': ' &middot; {k} kikapcsolva',
   'ifs.alertMin': 'Legalább egy leképezés kell.',
   'ifs.alertMax': 'Legfeljebb 12 leképezés lehet.',
   'ifs.warn': 'A(z) {i}. leképezés nem kontraktív (legnagyobb nyújtás = {s} ≥ 1): lehet, hogy a kép nem áll be.',

@@ -12,16 +12,29 @@
   var color = 'last', currentId = null, bounds = null;
 
   var viewer = new Viewer($('#icanvas'), $('#istatus'));
+  // A map that is switched off (m.on === false) stays in the table but is left out of the computation, the picture and the grips.
+  // The maps that are on keep their own colour class (ci), so switching one off does not recolour the others.
+  function isOn(m) { return m.on !== false; }
+  function activeIdx() { var a = []; ifs.maps.forEach(function (m, i) { if (isOn(m)) a.push(i); }); return a; }
+  function allProbs() {                                     // probabilities of the table rows (0 for a map that is off)
+    var act = activeIdx(), out = ifs.maps.map(function () { return 0; });
+    if (act.length) { var p = Chaos.ifsProbs(act.map(function (i) { return ifs.maps[i]; }), ifs.auto); act.forEach(function (i, k) { out[i] = p[k]; }); }
+    return out;
+  }
   viewer.getJob = function () {
-    var p = Chaos.ifsProbs(ifs.maps, ifs.auto);
-    return { kind: 'ifs', ifs: { maps: ifs.maps.map(function (m, i) { return { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f, p: p[i] }; }) } };
+    var act = activeIdx(), probs = allProbs();
+    if (!act.length)                                         // everything is off: a single dot at the origin
+      return { kind: 'ifs', ifs: { classes: 1, maps: [{ a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, p: 1, ci: 0 }] } };
+    return { kind: 'ifs', ifs: { classes: ifs.maps.length, maps: act.map(function (i) {
+      var m = ifs.maps[i]; return { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f, p: probs[i], ci: i };
+    }) } };
   };
   viewer.onDraw = drawOverlay;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function setStatus(t) { $('#istatus').textContent = t; }
-  function fromArrays(list) { return list.map(function (r) { var m = {}; KEYS.forEach(function (k, i) { m[k] = r[i]; }); return m; }); }
-  function toArrays(maps) { return maps.map(function (m) { return KEYS.map(function (k) { return m[k]; }); }); }
+  function fromArrays(list) { return list.map(function (r) { var m = {}; KEYS.forEach(function (k, i) { m[k] = r[i]; }); if (r[7] === 0) m.on = false; return m; }); }
+  function toArrays(maps) { return maps.map(function (m) { var r = KEYS.map(function (k) { return m[k]; }); if (m.on === false) r.push(0); return r; }); }
   function mapColor(i) { var k = ifs.maps.length; return Render.css(viewer.display.cmap, k > 1 ? 0.12 + 0.88 * i / (k - 1) : 0.5); }
   function round(v) { return +Number(v).toFixed(4); }
 
@@ -63,16 +76,17 @@
   function buildTable() {
     var body = $('#mapBody'); body.innerHTML = '';
     ifs.maps.forEach(function (m, i) {
-      var row = document.createElement('tr'), html = '<td class="idx"><span class="sw" style="background:' + mapColor(i) + '"></span>' + (i + 1) + '</td>';
+      var row = document.createElement('tr'), on = isOn(m), html = '<td class="idx"><span class="sw" style="background:' + mapColor(i) + '"></span>' + (i + 1) + '</td>';
       KEYS.forEach(function (k) { html += '<td><input type="number" step="0.01" data-i="' + i + '" data-k="' + k + '" value="' + round(m[k]) + '"></td>'; });
-      html += '<td><button class="small" data-del="' + i + '" title="' + tr('ifs.removeMap') + '">&times;</button></td>';
-      row.innerHTML = html; body.appendChild(row);
+      html += '<td class="act"><button class="small tog" data-tog="' + i + '" title="' + tr(on ? 'ifs.switchOff' : 'ifs.switchOn') + '">' + (on ? '&#9679;' : '&#9675;') + '</button>' +
+              '<button class="small" data-del="' + i + '" title="' + tr('ifs.removeMap') + '">&times;</button></td>';
+      row.innerHTML = html; row.className = on ? '' : 'off'; body.appendChild(row);
     });
     updatePCells();
   }
 
   function updatePCells() {
-    var probs = Chaos.ifsProbs(ifs.maps, ifs.auto);
+    var probs = allProbs();
     Array.prototype.forEach.call($('#mapBody').querySelectorAll('input[data-k="p"]'), function (inp, i) {
       inp.disabled = ifs.auto;
       if (ifs.auto) inp.value = round(probs[i]);
@@ -91,6 +105,13 @@
     userChanged();
   });
   $('#mapBody').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-tog]');
+    if (g) {                                                // switch a map off or on: the row stays, only the picture changes
+      var m = ifs.maps[+g.dataset.tog];
+      if (isOn(m)) m.on = false; else delete m.on;
+      buildTable(); changed(true);
+      return;
+    }
     var b = e.target.closest('[data-del]'); if (!b) return;
     if (ifs.maps.length <= 1) { alert(tr('ifs.alertMin')); return; }
     ifs.maps.splice(+b.dataset.del, 1); buildTable(); userChanged();
@@ -114,13 +135,16 @@
 
   function updateFacts() {
     var warn = [], sum = 0;
+    var off = 0;
     ifs.maps.forEach(function (m, i) {
+      if (!isOn(m)) { off++; return; }
       sum += Math.max(0, m.p);
       var s = sigma(m);
       if (s >= 1) warn.push(tr('ifs.warn', { i: i + 1, s: I18n.num(s, 2) }));
     });
+    if (off === ifs.maps.length) warn.push(tr('ifs.noneOn'));
     $('#iWarn').innerHTML = warn.join('<br>'); $('#iWarn').hidden = !warn.length;
-    var txt = tr('ifs.facts', { n: ifs.maps.length });
+    var txt = tr('ifs.facts', { n: ifs.maps.length }) + (off ? tr('ifs.someOff', { k: off }) : '');
     if (!ifs.auto) txt += tr('ifs.sum', { s: I18n.num(sum, 3) }) + (Math.abs(sum - 1) > 0.001 ? tr('ifs.rescaled') : '');
     $('#ifacts').innerHTML = txt;
   }
@@ -143,15 +167,20 @@
     ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; path(corners); ctx.stroke(); ctx.setLineDash([]);
     ifs.maps.forEach(function (m, i) {
       var q = corners.map(function (c) { return [m.a * c[0] + m.b * c[1] + m.e, m.c * c[0] + m.d * c[1] + m.f]; });
-      path(q); ctx.globalAlpha = 0.16; ctx.fillStyle = mapColor(i); ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = mapColor(i); ctx.lineWidth = 2.5; ctx.stroke();
+      if (!isOn(m)) {                                       // switched off: only a faint dashed outline and the number
+        path(q); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(160,168,190,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        path(q); ctx.globalAlpha = 0.16; ctx.fillStyle = mapColor(i); ctx.fill();
+        ctx.globalAlpha = 1; ctx.strokeStyle = mapColor(i); ctx.lineWidth = 2.5; ctx.stroke();
+      }
       var cx = 0, cy = 0; q.forEach(function (c) { cx += c[0] / 4; cy += c[1] / 4; });
       var p = v.toPx(cx, cy);
-      ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = isOn(m) ? '#fff' : 'rgba(160,168,190,.7)'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(i + 1), p[0], p[1]);
     });
     if (handlesActive()) {                                   // grips for dragging (see "dragging the boxes")
       ifs.maps.forEach(function (m, i) {
+        if (!isOn(m)) return;
         var P = mapCorners(m, bounds).map(function (c) { return v.toPx(c[0], c[1]); });   // A', B', C', D'
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#ff6b6b'; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.stroke();
@@ -207,13 +236,14 @@
     if (!handlesActive()) return null;
     var grips = [[2, 'rot'], [1, 'x'], [3, 'y'], [0, 'move']], i, k, Q;
     for (i = ifs.maps.length - 1; i >= 0; i--) {
+      if (!isOn(ifs.maps[i])) continue;
       Q = pxCorners(i, bounds);
       for (k = 0; k < 4; k++) {
         var q = Q[grips[k][0]];
         if ((p.x - q[0]) * (p.x - q[0]) + (p.y - q[1]) * (p.y - q[1]) <= HANDLE_R * HANDLE_R) return { i: i, kind: grips[k][1] };
       }
     }
-    for (i = ifs.maps.length - 1; i >= 0; i--) if (inQuad(p, pxCorners(i, bounds))) return { i: i, kind: 'move' };
+    for (i = ifs.maps.length - 1; i >= 0; i--) if (isOn(ifs.maps[i]) && inQuad(p, pxCorners(i, bounds))) return { i: i, kind: 'move' };
     return null;
   }
   function refreshRow(i) {                                  // write the map's numbers back into the table
@@ -307,7 +337,9 @@
     stepStop();
     var sp = startPoint(), job = viewer.getJob().ifs;
     step.st = Chaos.ifsStepper(job, Math.floor(Math.random() * 1e9), sp.x, sp.y);
-    step.probs = job.maps.map(function (m) { return m.p; });
+    step.idx = job.maps.map(function (m) { return m.ci; });                // stepper index -> table row
+    step.probs = ifs.maps.map(function () { return 0; });
+    job.maps.forEach(function (m) { step.probs[m.ci] = m.p; });
     // Make the view large enough for the start point and where the first jump can land.
     var b = { minx: bounds.minx, maxx: bounds.maxx, miny: bounds.miny, maxy: bounds.maxy };
     function include(x, y) { b.minx = Math.min(b.minx, x); b.maxx = Math.max(b.maxx, x); b.miny = Math.min(b.miny, y); b.maxy = Math.max(b.maxy, y); }
@@ -323,6 +355,7 @@
   function stepOnce(count) {
     for (var i = 0; i < count; i++) {
       var r = step.st.next();
+      r.j = step.idx[r.j];
       step.pts.push(r.x, r.y, r.j); step.last = r;
       dot(r.x, r.y, r.j, dotSize());
       step.log.push({ n: step.pts.length / 3, j: r.j, fx: r.fx, fy: r.fy, x: r.x, y: r.y });
@@ -412,6 +445,7 @@
       var row = r.slice(0, 7).map(Number);
       if (row.length < 7) row.push(1 / list.length);
       if (!row.every(isFinite)) return null;
+      if (r[7] === 0) row.push(0);                          // switched off
       out.push(row);
     }
     return out;

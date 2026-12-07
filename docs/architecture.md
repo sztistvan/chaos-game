@@ -327,6 +327,14 @@ changed(keepView): updateFacts() (contraction warnings) -> bounds = Chaos.ifsBou
            -> viewer.fit(bounds, keepView) -> step mode ? stepReset() : viewer.render()
 ```
 
+- **Switching maps off:** a map object may have `on: false` (absent = on). `isOn`, `activeIdx` and `allProbs` in `ifslab.js` are the helpers.
+  `viewer.getJob()` passes only the maps that are on, with their probabilities renormalised over those maps (`ifsProbs` on the active subset), plus
+  `ci` (the map's own class index) per map and `ifs.classes` (the number of table rows). The engine builds `state.cls` from them, so colour classes
+  are stable when a map is switched off (without `ci` a map's class is its position). Bounds, deep zoom and the overlay reference box therefore describe
+  the attractor of the maps that are on; a switched-off map is drawn as a dashed outline and gets no grips (`hit` skips it). If every map is off the job is one
+  degenerate map (a single dot) and a warning is shown. The step-mode stepper only knows the active maps; `stepReset` stores `step.idx` (stepper index to table row)
+  and `stepOnce` translates `r.j`, so dots, log and status use table numbers. The toggle (`[data-tog]`) rebuilds the table and calls `changed(true)`; it does not
+  reset the preset menu to "custom".
 - **Contraction check:** the largest singular value of the linear part, `sigma = sqrt((S + sqrt(S^2 - 4 D^2)) / 2)` with
   `S = a^2 + b^2 + c^2 + d^2`, `D = a d - b c`. A map with `sigma >= 1` produces a warning.
 - **Map overlay (`drawOverlay`):** draws the dashed bounding box and, for each map, the image of the box's corners as a filled,
@@ -401,6 +409,7 @@ are never translated.
 ```js
 { id: 'ifs-fern', group: 'Nature', name: 'Barnsley fern', color: 'last', desc: '...',
   maps: [ [a, b, c, d, e, f, p], ... ] }      // optional: auto: true
+// user presets and exports may carry an 8th number per row: 0 = the map is switched off (rows without it are on)
 ```
 
 ### User presets (localStorage and export files)
